@@ -153,7 +153,7 @@
             <h1 class="text-4xl font-bold text-gray-800">
                 <i class="fas fa-cash-register text-green-500 mr-2"></i>Aplikasi Kasir
             </h1>
-            <p class="text-gray-600 mt-2">Cabang: <b id="cabangBadge"></b></p>
+            <p class="text-gray-600 mt-2">Cabang: <b id="cabangBadge"></b> <button id="gantiCabangBtn" type="button" class="admin-only text-xs ml-2 bg-gray-200 hover:bg-gray-300 text-gray-700 py-1 px-2 rounded"><i class="fas fa-right-left mr-1"></i>Ganti Cabang</button></p>
             <div class="mt-4">
                 <button id="showKasirBtn" class="bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-600 mr-2">
                     <i class="fas fa-cash-register mr-1"></i>Kasir
@@ -1766,19 +1766,66 @@
 (function () {
     'use strict';
 
-    // ---------- Identitas cabang: dari ?cabang=xxx (disimpan di browser) ----------
+    // ---------- Identitas cabang: pilih lewat layar "Pilih Cabang" (atau ?cabang=xxx) ----------
+    // Isi daftar cabang di bawah supaya langsung muncul di dropdown semua perangkat, contoh: ['bekasi', 'depok', 'bogor']
+    const DAFTAR_CABANG = [];
+    const bersih = v => String(v || '').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30);
+    function daftarCab() {
+        let l = []; try { l = JSON.parse(localStorage.getItem('daftarCabang')) || []; } catch (e) { }
+        return Array.from(new Set(DAFTAR_CABANG.concat(l).map(bersih).filter(Boolean))).sort();
+    }
+    window.simpanDaftarCabang = list => { try { localStorage.setItem('daftarCabang', JSON.stringify(Array.from(new Set(daftarCab().concat(list.map(bersih)).filter(Boolean))))); } catch (e) { } };
+
+    function pilihCabang(aktif, wajib) {
+        const ada = daftarCab();
+        if (aktif && !ada.includes(aktif)) ada.push(aktif);
+        const ov = document.createElement('div');
+        ov.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(17,24,39,.85);display:flex;align-items:center;justify-content:center;padding:16px';
+        ov.innerHTML = `
+            <div class="bg-white rounded-lg shadow-xl p-6 w-full" style="max-width:380px">
+                <h2 class="text-xl font-bold text-gray-800 mb-1"><i class="fas fa-store text-green-500 mr-2"></i>Pilih Cabang</h2>
+                <p class="text-sm text-gray-500 mb-4">${wajib ? 'Pilih cabang tempat kasir ini dipakai.' : 'Pindah cabang? Data lokal browser ini akan dikosongkan (data tetap aman di GitHub).'}</p>
+                <select id="pcSelect" class="w-full p-2 border rounded mb-2">
+                    ${ada.map(c => `<option value="${c}" ${c === aktif ? 'selected' : ''}>${c}</option>`).join('')}
+                    <option value="__baru">+ Cabang baru...</option>
+                </select>
+                <input id="pcBaru" type="text" maxlength="30" placeholder="Nama cabang (huruf kecil, tanpa spasi, contoh: bekasi)" class="w-full p-2 border rounded mb-3 hidden">
+                <div class="flex gap-2">
+                    <button id="pcMasuk" class="flex-1 bg-green-500 text-white py-2 rounded hover:bg-green-600">Masuk</button>
+                    ${wajib ? '' : '<button id="pcBatal" class="flex-1 bg-gray-300 py-2 rounded hover:bg-gray-400">Batal</button>'}
+                </div>
+            </div>`;
+        document.body.appendChild(ov);
+        const sel = ov.querySelector('#pcSelect'), baru = ov.querySelector('#pcBaru');
+        const sync = () => { baru.classList.toggle('hidden', sel.value !== '__baru'); if (sel.value === '__baru') baru.focus(); };
+        sel.addEventListener('change', sync); sync();
+        ov.querySelector('#pcMasuk').addEventListener('click', () => {
+            const nama = sel.value === '__baru' ? bersih(baru.value) : sel.value;
+            if (!nama) { alert('Nama cabang belum diisi!'); return; }
+            if (nama === aktif) { ov.remove(); return; }
+            window.simpanDaftarCabang([nama]);
+            location.href = location.pathname + '?cabang=' + encodeURIComponent(nama);
+        });
+        const bt = ov.querySelector('#pcBatal'); if (bt) bt.addEventListener('click', () => ov.remove());
+    }
+    window.pilihCabang = pilihCabang;
+
     const CAB = (() => {
         const prev = localStorage.getItem('cabangAktif');
-        let c = (new URLSearchParams(location.search).get('cabang') || prev || 'utama').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 30) || 'utama';
+        const param = new URLSearchParams(location.search).get('cabang');
+        const perluPilih = !param && !prev;                       // perangkat baru: wajib pilih cabang dulu
+        let c = bersih(param || prev || 'utama') || 'utama';
         if (prev && prev !== c) {
-            if (confirm(`Browser ini sebelumnya dipakai cabang "${prev}". Pindah ke cabang "${c}"? Data lokal akan dikosongkan (data tetap aman di GitHub).`)) {
+            if (confirm(`Browser ini sebelumnya dipakai cabang \"${prev}\". Pindah ke cabang \"${c}\"? Data lokal akan dikosongkan (data tetap aman di GitHub).`)) {
                 ['katalogProduk', 'riwayatPenjualan', 'daftarRekeningBank', 'antrianDapur', 'dapurCounter', 'lastBackupDate', 'lastBackupDownload', 'driveFileId'].forEach(k => localStorage.removeItem(k));
                 localStorage.setItem('cabangAktif', c); location.reload();
             } else c = prev;
         }
-        localStorage.setItem('cabangAktif', c);
+        if (!perluPilih) { localStorage.setItem('cabangAktif', c); window.simpanDaftarCabang([c]); }
         window.CABANG = c;
-        const b = document.getElementById('cabangBadge'); if (b) b.textContent = c;
+        const b = document.getElementById('cabangBadge'); if (b) b.textContent = perluPilih ? '-' : c;
+        if (perluPilih) pilihCabang('', true);
+        const g = document.getElementById('gantiCabangBtn'); if (g) g.addEventListener('click', () => pilihCabang(c, false));
         return c;
     })();
 
@@ -2605,7 +2652,7 @@
                 if (d && Array.isArray(d.data)) d.data.forEach(t => rows.push({ cab: c, ts: tsOf(t), total: Number(t.total) || 0 }));
             }
         }
-        K.rows = rows; K.cabs = found; K.loadedFrom = fromM;
+        K.rows = rows; K.cabs = found; K.loadedFrom = fromM; if (window.simpanDaftarCabang) window.simpanDaftarCabang(found);
         const sel = $('keuCabang'), cur = sel.value;
         sel.innerHTML = '<option value="">Semua cabang</option>' + found.map(c => `<option value="${c}">${c}</option>`).join('');
         sel.value = found.includes(cur) ? cur : '';
@@ -2876,6 +2923,51 @@ adminLogoutBtn.addEventListener('click', () => { adminRole = null; adminUser = n
     render();
 })();
 
+    </script>
+    <script>
+/* ===== Proteksi klik ganda tombol pembayaran =====
+   - Klik/tap ke-2 dalam 3 detik setelah transaksi tercatat diabaikan (berlaku lintas Tunai, Transfer, EDC manual).
+   - Tombol dikunci sementara supaya kasir tahu sedang diproses.
+   - Kalau klik pertama GAGAL (uang kurang / keranjang kosong / dibatalkan), kunci langsung dilepas agar bisa dicoba lagi. */
+(function () {
+    'use strict';
+    var LOCK_MS = 3000;
+    var IDS = ['bayarBtn', 'transferSelesaiBtn', 'edcManualBtn'];
+    var lockedUntil = 0, timer = null;
+
+    function count() {
+        try { return (JSON.parse(localStorage.getItem('riwayatPenjualan')) || []).length; } catch (e) { return -1; }
+    }
+    function setDisabled(on) {
+        IDS.forEach(function (id) {
+            var b = document.getElementById(id); if (!b) return;
+            b.disabled = on;
+            b.classList.toggle('opacity-50', on);
+            b.classList.toggle('cursor-not-allowed', on);
+        });
+    }
+    function release() { clearTimeout(timer); lockedUntil = 0; setDisabled(false); }
+
+    // Fase capture di document: jalan SEBELUM handler tombol mana pun
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest && e.target.closest('#bayarBtn, #transferSelesaiBtn, #edcManualBtn');
+        if (!btn) return;
+        if (Date.now() < lockedUntil) {          // klik ganda -> dibuang
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            return;
+        }
+        lockedUntil = Date.now() + LOCK_MS;
+        var before = count();
+        // setelah handler tombol selesai berjalan: cek apakah transaksi benar-benar tercatat
+        setTimeout(function () {
+            if (count() === before) { release(); return; }   // gagal/dibatalkan -> boleh coba lagi
+            setDisabled(true);
+            clearTimeout(timer);
+            timer = setTimeout(release, Math.max(300, lockedUntil - Date.now()));
+        }, 0);
+    }, true);
+})();
     </script>
 </body>
 </html>
