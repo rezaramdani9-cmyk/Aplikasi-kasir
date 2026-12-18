@@ -82,6 +82,9 @@
             cursor: not-allowed;
         }
 
+        /* Data riwayat tidak ditampilkan; cukup lewat laporan & backup otomatis */
+        #riwayatKasirSection, #riwayatListBackup { display: none !important; }
+
         /* --- Print Styles --- */
         @media print {
             /* Hide everything by default */
@@ -157,6 +160,9 @@
                 <button id="showBackupRestoreBtn" class="bg-purple-500 text-white py-2 px-4 rounded hover:bg-purple-600 admin-only">
                     <i class="fas fa-database mr-1"></i>Backup/Restore
                 </button>
+                <button id="showIntegrasiBtn" class="bg-indigo-500 text-white py-2 px-4 rounded hover:bg-indigo-600 admin-only">
+                    <i class="fas fa-plug mr-1"></i>Integrasi
+                </button>
                 <button id="adminLoginBtn" class="bg-gray-500 text-white py-2 px-4 rounded hover:bg-gray-600 ml-2">
                     <i class="fas fa-user-shield mr-1"></i>Login Admin
                 </button>
@@ -221,6 +227,7 @@
                             <select id="metodePembayaran" class="w-full p-2 border rounded">
                                 <option value="tunai">Tunai</option>
                                 <option value="transfer">Transfer Bank</option> <!-- Changed from qris -->
+                                <option value="edc">Kartu / EDC (Mesin Serial)</option>
                             </select>
                         </div>
 
@@ -245,6 +252,21 @@
                             </button>
                         </div>
                         
+                        <div id="pembayaranEdc" class="hidden text-center">
+                            <p class="font-bold text-lg mb-2">Total Pembayaran: <span id="edcTotal">Rp 0</span></p>
+                            <div class="mb-3 p-2 rounded bg-gray-50 border text-sm text-left">
+                                <p>Mesin: <span id="edcPortStatus" class="font-semibold text-red-600">Belum tersambung</span></p>
+                                <p>Status: <span id="edcTxStatus" class="font-semibold text-gray-600">Siap</span></p>
+                            </div>
+                            <button id="edcKirimBtn" class="w-full bg-indigo-600 text-white py-3 rounded hover:bg-indigo-700 mb-2">
+                                <i class="fas fa-credit-card mr-2"></i>Kirim Tagihan ke Mesin EDC
+                            </button>
+                            <div class="flex gap-2 mb-4">
+                                <button id="edcBatalBtn" class="flex-1 bg-gray-500 text-white py-2 rounded hover:bg-gray-600 text-sm" disabled>Batalkan</button>
+                                <button id="edcManualBtn" class="flex-1 bg-amber-500 text-white py-2 rounded hover:bg-amber-600 text-sm">Konfirmasi Manual</button>
+                            </div>
+                        </div>
+
                         <button id="cetakStruk" class="w-full bg-blue-500 text-white py-2 rounded hover:bg-blue-600" disabled>
                             <i class="fas fa-print mr-2"></i>Cetak Struk
                         </button>
@@ -282,6 +304,8 @@
                 <label for="gambarProdukInput" class="block text-sm font-medium text-gray-700 mt-2 mb-1">Gambar Produk (Opsional):</label>
                 <input type="file" id="gambarProdukInput" accept="image/*" class="w-full p-2 mb-2 border rounded">
                 <input type="number" id="diskonProdukBaru" placeholder="Diskon Produk (%)" class="w-full p-2 mb-2 border rounded" min="0" max="100" value="0">
+                <label class="block text-sm text-gray-700 mb-1">Topping (opsional, satu per baris: <i>Nama, harga</i>)</label>
+                <textarea id="toppingProdukBaru" rows="3" class="w-full p-2 mb-2 border rounded font-mono text-sm" placeholder="Telur, 3000&#10;Keju, 4000&#10;Extra pedas, 0"></textarea>
                 <button id="tambahProduk" class="w-full bg-blue-500 text-white py-2 rounded hover:bg-blue-600">
                     <i class="fas fa-plus mr-2"></i>Tambah Produk
                 </button>
@@ -375,6 +399,173 @@
         </div>
 
         <!-- Modal Edit Produk -->
+        <!-- ================= INTEGRASI ================= -->
+        <div id="integrasiSection" class="hidden bg-white p-6 rounded-lg shadow-lg mt-8">
+            <h2 class="text-2xl font-bold text-gray-800 mb-1"><i class="fas fa-plug text-indigo-500 mr-2"></i>Integrasi</h2>
+            <p class="text-sm text-gray-500 mb-6">Sambungkan mesin pembayaran bank (serial), simpan data ke Google Drive, dan sinkron data dari GitHub.</p>
+
+            <div class="space-y-6">
+
+                <!-- ===== Penyimpanan Cloud ===== -->
+                <div class="border-2 border-green-300 rounded-lg p-4 bg-green-50">
+                    <h3 class="font-semibold text-gray-800 mb-1"><i class="fas fa-cloud text-green-600 mr-2"></i>Penyimpanan Cloud (GitHub + Google Drive)</h3>
+                    <p class="text-xs text-gray-600 mb-3">Data utama disimpan di repo GitHub sebagai file terpisah (<code>data/produk.json</code>, <code>data/rekening.json</code>, <code>data/transaksi/BULAN.json</code>) dan dicerminkan ke Google Drive. Browser hanya cache. Isi pengaturan GitHub (wajib pakai token) dan Drive di bawah dulu.</p>
+                    <label class="flex items-center text-sm mb-3"><input type="checkbox" data-cfg="cloudMode" class="mr-2"><b>Aktifkan mode cloud</b> (simpan otomatis tiap ada perubahan, dan muat otomatis saat aplikasi dibuka)</label>
+                    <div class="flex flex-wrap gap-2 items-center">
+                        <button id="cloudLoadBtn" class="bg-green-600 text-white py-2 px-4 rounded hover:bg-green-700 text-sm"><i class="fas fa-cloud-download-alt mr-1"></i>Muat dari Cloud</button>
+                        <button id="cloudSaveBtn" class="bg-blue-600 text-white py-2 px-4 rounded hover:bg-blue-700 text-sm"><i class="fas fa-cloud-upload-alt mr-1"></i>Simpan ke Cloud</button>
+                        <span class="text-sm">Status: <span id="cloudStatus" class="font-semibold text-gray-600">Belum dipakai</span></span>
+                    </div>
+                </div>
+
+                <!-- ===== Backup Otomatis Harian ===== -->
+                <div class="border-2 border-indigo-200 rounded-lg p-4 bg-indigo-50">
+                    <h3 class="font-semibold text-gray-800 mb-1"><i class="fas fa-clock text-indigo-500 mr-2"></i>Backup Otomatis Harian</h3>
+                    <p class="text-xs text-gray-600 mb-3">Setiap hari pada jam yang diatur, data (produk, rekening, riwayat penjualan) otomatis di-backup. Aplikasi harus terbuka di browser pada jam itu. Kalau saat itu tertutup, backup jalan otomatis begitu aplikasi dibuka lagi.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-2 mb-3 text-sm items-end">
+                        <label class="flex items-center"><input type="checkbox" data-cfg="backupAuto" class="mr-2"><b>Aktifkan</b></label>
+                        <label>Jam backup
+                            <input type="time" data-cfg="backupTime" class="w-full p-2 border rounded">
+                        </label>
+                        <div class="md:col-span-2 space-y-1">
+                            <label class="flex items-center"><input type="checkbox" data-cfg="backupDrive" class="mr-2">Ke Google Drive (file per hari: kasir-backup-TANGGAL.json)</label>
+                            <label class="flex items-center"><input type="checkbox" data-cfg="backupGh" class="mr-2">Ke GitHub (tiap hari jadi 1 commit)</label>
+                            <label class="flex items-center"><input type="checkbox" data-cfg="backupDownload" class="mr-2">Unduh juga file .json ke komputer ini</label>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2 items-center">
+                        <button id="bkNowBtn" class="bg-indigo-600 text-white py-2 px-4 rounded hover:bg-indigo-700 text-sm"><i class="fas fa-play mr-1"></i>Backup Sekarang</button>
+                        <span class="text-sm">Status: <span id="bkStatus" class="font-semibold text-gray-600">Menunggu jadwal</span></span>
+                    </div>
+                    <p id="bkLast" class="text-xs text-gray-500 mt-1"></p>
+                </div>
+
+                <!-- ===== Mesin Serial ===== -->
+                <div class="border rounded-lg p-4">
+                    <h3 class="font-semibold text-gray-800 mb-1"><i class="fas fa-credit-card text-indigo-500 mr-2"></i>Mesin Pembayaran Bank (Serial / EDC)</h3>
+                    <p class="text-xs text-gray-500 mb-3">Pakai Web Serial API: wajib Chrome/Edge dan dibuka lewat HTTPS (GitHub Pages aman) atau localhost. Format perintah tiap bank/merek EDC beda, isi sesuai dokumen ECR dari bank.</p>
+
+                    <div class="grid grid-cols-2 md:grid-cols-5 gap-2 mb-3 text-sm">
+                        <label>Baud rate
+                            <select data-cfg="baud" class="w-full p-2 border rounded">
+                                <option>9600</option><option>19200</option><option>38400</option><option>57600</option><option>115200</option>
+                            </select>
+                        </label>
+                        <label>Data bits
+                            <select data-cfg="dataBits" class="w-full p-2 border rounded"><option>8</option><option>7</option></select>
+                        </label>
+                        <label>Parity
+                            <select data-cfg="parity" class="w-full p-2 border rounded"><option value="none">None</option><option value="even">Even</option><option value="odd">Odd</option></select>
+                        </label>
+                        <label>Stop bits
+                            <select data-cfg="stopBits" class="w-full p-2 border rounded"><option>1</option><option>2</option></select>
+                        </label>
+                        <label>Flow control
+                            <select data-cfg="flow" class="w-full p-2 border rounded"><option value="none">None</option><option value="hardware">Hardware</option></select>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-2 mb-3 text-sm">
+                        <label>Format perintah
+                            <select data-cfg="format" class="w-full p-2 border rounded"><option value="ascii">Teks (ASCII)</option><option value="hex">HEX</option></select>
+                        </label>
+                        <label>Akhiran (terminator)
+                            <select data-cfg="terminator" class="w-full p-2 border rounded"><option value="none">Tidak ada</option><option value="cr">CR</option><option value="lf">LF</option><option value="crlf">CR+LF</option></select>
+                        </label>
+                        <label class="flex items-end pb-2"><input type="checkbox" data-cfg="lrc" class="mr-2">Bungkus STX/ETX + LRC</label>
+                    </div>
+
+                    <label class="block text-sm mb-3">Template perintah bayar
+                        <input type="text" data-cfg="template" class="w-full p-2 border rounded font-mono text-xs" placeholder="PAY|{AMOUNT}|{INVOICE}">
+                        <span class="text-xs text-gray-500">Placeholder: {AMOUNT} (rupiah), {AMOUNT12} (12 digit), {AMOUNT_CENT12} (x100, 12 digit), {INVOICE} (6 digit). Di mode HEX tulis byte dipisah spasi, placeholder otomatis diubah ke hex.</span>
+                    </label>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-2 mb-3 text-sm">
+                        <label>Pola respon SUKSES (regex)
+                            <input type="text" data-cfg="okRegex" class="w-full p-2 border rounded font-mono text-xs">
+                        </label>
+                        <label>Pola respon GAGAL (regex)
+                            <input type="text" data-cfg="failRegex" class="w-full p-2 border rounded font-mono text-xs">
+                        </label>
+                        <label>Timeout (detik)
+                            <input type="number" data-cfg="timeout" min="10" class="w-full p-2 border rounded">
+                        </label>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 mb-3">
+                        <button id="serialConnectBtn" class="bg-indigo-500 text-white py-2 px-4 rounded hover:bg-indigo-600 text-sm"><i class="fas fa-link mr-1"></i>Pilih &amp; Sambungkan Port</button>
+                        <button id="serialDisconnectBtn" class="bg-gray-500 text-white py-2 px-4 rounded hover:bg-gray-600 text-sm" disabled><i class="fas fa-unlink mr-1"></i>Putuskan</button>
+                        <span class="self-center text-sm">Status: <span id="serialStatus" class="font-semibold text-red-600">Belum tersambung</span></span>
+                    </div>
+
+                    <div class="flex gap-2 mb-2">
+                        <input type="text" id="serialTestInput" class="flex-1 p-2 border rounded font-mono text-xs" placeholder="Kirim data mentah untuk tes (mengikuti format teks/HEX di atas)">
+                        <button id="serialTestBtn" class="bg-green-500 text-white py-2 px-4 rounded hover:bg-green-600 text-sm">Kirim Tes</button>
+                    </div>
+                    <textarea id="serialLog" readonly rows="6" class="w-full p-2 border rounded bg-gray-900 text-green-300 font-mono text-xs" placeholder="Log TX/RX akan muncul di sini"></textarea>
+                    <button id="serialLogClear" class="text-xs text-gray-500 underline mt-1">Bersihkan log</button>
+                </div>
+
+                <!-- ===== Google Drive ===== -->
+                <div class="border rounded-lg p-4">
+                    <h3 class="font-semibold text-gray-800 mb-1"><i class="fab fa-google-drive text-green-600 mr-2"></i>Penyimpanan Google Drive</h3>
+                    <p class="text-xs text-gray-500 mb-3">Butuh OAuth Client ID (Google Cloud Console &rarr; APIs &amp; Services &rarr; Credentials &rarr; OAuth client ID, tipe Web). Aktifkan Google Drive API dan isi Authorized JavaScript origins dengan alamat web aplikasi ini. Scope yang dipakai hanya <code>drive.file</code> (hanya file yang dibuat aplikasi ini).</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2 mb-3 text-sm">
+                        <label>OAuth Client ID
+                            <input type="text" data-cfg="gClientId" class="w-full p-2 border rounded font-mono text-xs" placeholder="xxxx.apps.googleusercontent.com">
+                        </label>
+                        <label>Nama file di Drive
+                            <input type="text" data-cfg="driveFile" class="w-full p-2 border rounded text-sm">
+                        </label>
+                    </div>
+                    <label class="flex items-center text-sm mb-3"><input type="checkbox" data-cfg="autoDrive" class="mr-2">Simpan otomatis ke Drive setelah transaksi / perubahan data</label>
+                    <div class="flex flex-wrap gap-2 mb-1">
+                        <button id="driveLoginBtn" class="bg-green-600 text-white py-2 px-4 rounded hover:bg-green-700 text-sm"><i class="fab fa-google mr-1"></i>Login Google</button>
+                        <button id="driveUploadBtn" class="bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-600 text-sm"><i class="fas fa-cloud-upload-alt mr-1"></i>Simpan ke Drive</button>
+                        <button id="driveDownloadBtn" class="bg-purple-500 text-white py-2 px-4 rounded hover:bg-purple-600 text-sm"><i class="fas fa-cloud-download-alt mr-1"></i>Ambil dari Drive</button>
+                        <span class="self-center text-sm">Status: <span id="driveStatus" class="font-semibold text-red-600">Belum login</span></span>
+                    </div>
+                    <p id="driveLast" class="text-xs text-gray-500"></p>
+                </div>
+
+                <!-- ===== GitHub ===== -->
+                <div class="border rounded-lg p-4">
+                    <h3 class="font-semibold text-gray-800 mb-1"><i class="fab fa-github mr-2"></i>Data dari GitHub</h3>
+                    <p class="text-xs text-gray-500 mb-3">Data (produk, rekening, riwayat) disimpan sebagai satu file JSON di repo GitHub. Repo publik bisa ditarik tanpa token. Untuk kirim data (push) butuh Personal Access Token <b>fine-grained</b> khusus repo ini dengan izin Contents: Read and write. Disarankan pakai repo privat.</p>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-3 text-sm">
+                        <label>Owner
+                            <input type="text" data-cfg="ghOwner" class="w-full p-2 border rounded" placeholder="username">
+                        </label>
+                        <label>Repo
+                            <input type="text" data-cfg="ghRepo" class="w-full p-2 border rounded" placeholder="nama-repo">
+                        </label>
+                        <label>Branch
+                            <input type="text" data-cfg="ghBranch" class="w-full p-2 border rounded">
+                        </label>
+                        <label>Path file
+                            <input type="text" data-cfg="ghPath" class="w-full p-2 border rounded">
+                        </label>
+                    </div>
+                    <label class="block text-sm mb-2">Personal Access Token
+                        <input type="password" data-cfg="ghToken" class="w-full p-2 border rounded font-mono text-xs" placeholder="github_pat_... (opsional untuk tarik dari repo publik)" autocomplete="off">
+                    </label>
+                    <div class="text-sm mb-3 space-y-1">
+                        <label class="flex items-center"><input type="checkbox" data-cfg="ghRemember" class="mr-2">Ingat token di browser ini (kalau tidak, hilang saat tab ditutup)</label>
+                        <label class="flex items-center"><input type="checkbox" data-cfg="ghPullOnLoad" class="mr-2">Tarik data dari GitHub otomatis saat aplikasi dibuka</label>
+                        <label class="flex items-center"><input type="checkbox" data-cfg="autoGh" class="mr-2">Kirim otomatis ke GitHub setelah perubahan (tiap kirim = 1 commit)</label>
+                    </div>
+                    <div class="flex flex-wrap gap-2 mb-1">
+                        <button id="ghPullBtn" class="bg-gray-800 text-white py-2 px-4 rounded hover:bg-black text-sm"><i class="fas fa-download mr-1"></i>Tarik dari GitHub</button>
+                        <button id="ghPushBtn" class="bg-gray-600 text-white py-2 px-4 rounded hover:bg-gray-700 text-sm"><i class="fas fa-upload mr-1"></i>Kirim ke GitHub</button>
+                        <span class="self-center text-sm">Status: <span id="ghStatus" class="font-semibold text-gray-600">Belum dipakai</span></span>
+                    </div>
+                    <p id="ghLast" class="text-xs text-gray-500"></p>
+                </div>
+
+            </div>
+        </div>
+        <!-- ================= /INTEGRASI ================= -->
+
         <div id="editModal" class="modal">
             <div class="modal-content">
                 <span id="closeModal" class="close absolute top-2 right-2 text-2xl cursor-pointer">&times;</span>
@@ -384,6 +575,8 @@
                 <label for="editGambarInput" class="block text-sm font-medium text-gray-700 mt-2 mb-1">Ganti Gambar Produk (Opsional):</label>
                 <input type="file" id="editGambarInput" accept="image/*" class="w-full p-2 mb-2 border rounded">
                 <input type="number" id="editDiskonProduk" placeholder="Diskon Produk (%)" class="w-full p-2 mb-2 border rounded" min="0" max="100">
+                <label class="block text-sm text-gray-700 mb-1">Topping (satu per baris: <i>Nama, harga</i>)</label>
+                <textarea id="editTopping" rows="4" class="w-full p-2 mb-2 border rounded font-mono text-sm"></textarea>
                 <button id="simpanEdit" class="w-full bg-green-500 text-white py-2 rounded hover:bg-green-600">
                     <i class="fas fa-save mr-2"></i>Simpan Perubahan
                 </button>
@@ -680,9 +873,9 @@
                             gambar: produk.gambar || DEFAULT_IMAGE_BASE64
                         }));
 
-                        localStorage.setItem('katalogProduk', JSON.stringify(katalogProduk));
-                        localStorage.setItem('riwayatPenjualan', JSON.stringify(riwayat));
-                        localStorage.setItem('daftarRekeningBank', JSON.stringify(daftarRekeningBank)); // Save restored bank accounts
+                        localStorage.setItem('katalogProduk', JSON.stringify(katalogProduk)); if (typeof triggerAutoSync === 'function') triggerAutoSync();
+                        localStorage.setItem('riwayatPenjualan', JSON.stringify(riwayat)); if (typeof triggerAutoSync === 'function') triggerAutoSync();
+                        localStorage.setItem('daftarRekeningBank', JSON.stringify(daftarRekeningBank)); if (typeof triggerAutoSync === 'function') triggerAutoSync(); // Save restored bank accounts
 
                         updateKatalogKasir(); // Update both catalogs after restore
                         updateKatalogAdmin();
@@ -725,6 +918,7 @@
                             <p class="font-medium text-sm">${produk.nama}</p>
                             <p class="text-xs text-gray-600">Rp ${produk.harga.toLocaleString()}</p>
                             ${produk.diskonProduk > 0 ? `<p class="text-xs text-red-500">Diskon: ${produk.diskonProduk}%</p>` : ''}
+                            ${(produk.topping && produk.topping.length) ? `<p class="text-xs text-indigo-600"><i class="fas fa-plus-circle"></i> ${produk.topping.length} topping</p>` : ''}
                         </div>
                     </div>
                 `;
@@ -735,9 +929,20 @@
         function fileToBase64(file) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
+                reader.onerror = () => reject(new Error('Gagal membaca file'));
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('File bukan gambar'));
+                    img.onload = () => {
+                        const k = Math.min(1, 320 / Math.max(img.width, img.height));
+                        const c = document.createElement('canvas');
+                        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+                        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                        resolve(c.toDataURL('image/jpeg', 0.8));
+                    };
+                    img.src = reader.result;
+                };
                 reader.readAsDataURL(file);
-                reader.onload = () => resolve(reader.result);
-                reader.onerror = error => reject(error);
             });
         }
 
@@ -750,7 +955,7 @@
             const nama = namaProdukInput.value.trim();
             const harga = parseInt(hargaProdukInput.value);
             const diskonProdukBaru = parseFloat(diskonProdukBaruInput.value);
-            const gambarFile = gambarProduukInput.files[0];
+            const gambarFile = gambarProdukInput.files[0];
             let gambarBase64 = DEFAULT_IMAGE_BASE64;
 
             if (gambarFile) {
@@ -764,14 +969,14 @@
             }
 
             if (nama && harga > 0 && !isNaN(diskonProdukBaru) && diskonProdukBaru >= 0 && diskonProdukBaru <= 100) {
-                katalogProduk.push({ nama, harga, gambar: gambarBase64, diskonProduk: diskonProdukBaru }); // Add diskonProduk
-                localStorage.setItem('katalogProduk', JSON.stringify(katalogProduk));
+                katalogProduk.push({ nama, harga, gambar: gambarBase64, diskonProduk: diskonProdukBaru, topping: parseTopping(document.getElementById('toppingProdukBaru').value) }); // Add diskonProduk + topping
+                localStorage.setItem('katalogProduk', JSON.stringify(katalogProduk)); if (typeof triggerAutoSync === 'function') triggerAutoSync();
                 updateKatalogKasir(); // Update both catalogs
                 updateKatalogAdmin();
                 namaProdukInput.value = '';
                 hargaProdukInput.value = '';
                 gambarProdukInput.value = ''; // Clear file input
-                diskonProdukBaruInput.value = '0'; // Reset discount input
+                diskonProdukBaruInput.value = '0'; document.getElementById('toppingProdukBaru').value = ''; // Reset discount & topping input
                 showNotification('Produk baru berhasil ditambahkan!', 'success');
             } else {
                 alert('Isi nama, harga, dan diskon dengan benar! Diskon harus antara 0-100.');
@@ -791,6 +996,7 @@
                 editHarga.value = katalogProduk[index].harga;
                 // editGambarInput.value = ''; // Clear file input for security reasons, user must re-select
                 editDiskonProduk.value = katalogProduk[index].diskonProduk || 0; // Populate product discount
+                document.getElementById('editTopping').value = formatTopping(katalogProduk[index].topping);
                 editModal.style.display = 'block';
             }
             // Delete Product
@@ -802,7 +1008,7 @@
                 const index = parseInt(e.target.closest('.hapus-produk').dataset.index);
                 if (confirm(`Anda yakin ingin menghapus produk "${katalogProduk[index].nama}"?`)) {
                     katalogProduk.splice(index, 1);
-                    localStorage.setItem('katalogProduk', JSON.stringify(katalogProduk));
+                    localStorage.setItem('katalogProduk', JSON.stringify(katalogProduk)); if (typeof triggerAutoSync === 'function') triggerAutoSync();
                     updateKatalogKasir(); // Update both catalogs
                     updateKatalogAdmin();
                     showNotification('Produk berhasil dihapus!', 'info');
@@ -834,7 +1040,8 @@
                 katalogProduk[editIndex].harga = parseInt(editHarga.value);
                 katalogProduk[editIndex].gambar = gambarBase64; // Save image Base64
                 katalogProduk[editIndex].diskonProduk = newDiskonProduk; // Save product discount
-                localStorage.setItem('katalogProduk', JSON.stringify(katalogProduk));
+                katalogProduk[editIndex].topping = parseTopping(document.getElementById('editTopping').value);
+                localStorage.setItem('katalogProduk', JSON.stringify(katalogProduk)); if (typeof triggerAutoSync === 'function') triggerAutoSync();
                 updateKatalogKasir(); // Update both catalogs
                 updateKatalogAdmin();
                 editModal.style.display = 'none';
@@ -874,6 +1081,7 @@
                             <p class="font-medium text-sm">${produk.nama}</p>
                             <p class="text-xs text-gray-600">Rp ${produk.harga.toLocaleString()}</p>
                             <p class="text-xs text-blue-600">Diskon: ${produk.diskonProduk}%</p>
+                            ${(produk.topping && produk.topping.length) ? `<p class="text-xs text-indigo-600">Topping: ${produk.topping.map(t => t.nama + ' (' + t.harga + ')').join(', ')}</p>` : ''}
                         </div>
                         <div class="mt-2 flex space-x-2">
                             <button class="edit-produk btn text-blue-500 hover:text-blue-700" data-index="${index}"><i class="fas fa-edit"></i> Edit</button>
@@ -896,7 +1104,7 @@
 
             if (namaBank && nomorRekening && namaPemilik) {
                 daftarRekeningBank.push({ namaBank, nomorRekening, namaPemilik });
-                localStorage.setItem('daftarRekeningBank', JSON.stringify(daftarRekeningBank));
+                localStorage.setItem('daftarRekeningBank', JSON.stringify(daftarRekeningBank)); if (typeof triggerAutoSync === 'function') triggerAutoSync();
                 updateDaftarRekening();
                 namaBankInput.value = '';
                 nomorRekeningInput.value = '';
@@ -930,7 +1138,7 @@
                 const index = parseInt(e.target.closest('.hapus-rekening').dataset.index);
                 if (confirm(`Anda yakin ingin menghapus rekening "${daftarRekeningBank[index].namaBank} - ${daftarRekeningBank[index].nomorRekening}"?`)) {
                     daftarRekeningBank.splice(index, 1);
-                    localStorage.setItem('daftarRekeningBank', JSON.stringify(daftarRekeningBank));
+                    localStorage.setItem('daftarRekeningBank', JSON.stringify(daftarRekeningBank)); if (typeof triggerAutoSync === 'function') triggerAutoSync();
                     updateDaftarRekening();
                     showNotification('Rekening bank berhasil dihapus!', 'info');
                 }
@@ -946,7 +1154,7 @@
                 daftarRekeningBank[editRekeningIndex].namaBank = editNamaBank.value.trim();
                 daftarRekeningBank[editRekeningIndex].nomorRekening = editNomorRekening.value.trim();
                 daftarRekeningBank[editRekeningIndex].namaPemilik = editNamaPemilik.value.trim();
-                localStorage.setItem('daftarRekeningBank', JSON.stringify(daftarRekeningBank));
+                localStorage.setItem('daftarRekeningBank', JSON.stringify(daftarRekeningBank)); if (typeof triggerAutoSync === 'function') triggerAutoSync();
                 updateDaftarRekening();
                 editRekeningModal.style.display = 'none';
                 showNotification('Rekening bank berhasil diupdate!', 'success');
@@ -1126,7 +1334,7 @@
                     metode: 'Tunai' // Add payment method
                 };
                 riwayat.push(transaksi);
-                localStorage.setItem('riwayatPenjualan', JSON.stringify(riwayat));
+                localStorage.setItem('riwayatPenjualan', JSON.stringify(riwayat)); if (typeof triggerAutoSync === 'function') triggerAutoSync();
                 keranjang = [];
                 updateKeranjang();
                 updateRiwayat();
@@ -1158,7 +1366,7 @@
                     metode: 'Transfer Bank' // Updated payment method
                 };
                 riwayat.push(transaksi);
-                localStorage.setItem('riwayatPenjualan', JSON.stringify(riwayat));
+                localStorage.setItem('riwayatPenjualan', JSON.stringify(riwayat)); if (typeof triggerAutoSync === 'function') triggerAutoSync();
                 keranjang = [];
                 updateKeranjang();
                 updateRiwayat();
@@ -1276,7 +1484,7 @@
             }
         });
 
-        hapusRiwayatBackup.addEventListener('click', () => {
+        hapusRiwayatBackup?.addEventListener('click', () => {
             if (!isAdminLoggedIn) {
                 showNotification('Anda harus login sebagai admin untuk menghapus riwayat!', 'error');
                 return;
@@ -1508,6 +1716,857 @@
                 `;
             });
         }
+    </script>
+    <script>
+/* =====================================================================
+   INTEGRASI: Mesin Serial (EDC) + Google Drive + GitHub
+   Memakai variabel global dari script utama:
+   katalogProduk, riwayat, daftarRekeningBank, keranjang, DEFAULT_IMAGE_BASE64,
+   updateKatalogKasir/Admin, updateRiwayat, updateDaftarRekening, updateKeranjang,
+   showNotification, isAdminLoggedIn
+   ===================================================================== */
+(function () {
+    'use strict';
+
+    // ---------- Konfigurasi (tersimpan di browser) ----------
+    const CFG_KEY = 'integrasiConfig';
+    const DEFAULTS = {
+        baud: '9600', dataBits: '8', parity: 'none', stopBits: '1', flow: 'none',
+        format: 'ascii', terminator: 'crlf', lrc: false,
+        template: 'PAY|{AMOUNT}|{INVOICE}',
+        okRegex: 'APPROVED|SUCCESS|APPR', failRegex: 'DECLINED|FAILED|CANCEL|ERROR|TIMEOUT',
+        timeout: '90',
+        gClientId: '', driveFile: 'kasir-data.json', autoDrive: false,
+        ghOwner: '', ghRepo: '', ghBranch: 'main', ghPath: 'data/kasir-data.json',
+        ghToken: '', ghRemember: false, ghPullOnLoad: false, autoGh: false,
+        cloudMode: false, backupAuto: true, backupTime: '18:00', backupDrive: true, backupGh: true, backupDownload: true
+    };
+    let cfg = Object.assign({}, DEFAULTS);
+    try { Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch (e) { }
+    try { if (!cfg.ghToken) cfg.ghToken = sessionStorage.getItem('ghToken') || ''; } catch (e) { }
+
+    function saveCfg() {
+        const toStore = Object.assign({}, cfg);
+        try {
+            if (cfg.ghRemember) { sessionStorage.removeItem('ghToken'); }
+            else { sessionStorage.setItem('ghToken', cfg.ghToken || ''); toStore.ghToken = ''; }
+            localStorage.setItem(CFG_KEY, JSON.stringify(toStore));
+        } catch (e) { console.warn('Gagal simpan konfigurasi', e); }
+    }
+
+    document.querySelectorAll('[data-cfg]').forEach(el => {
+        const key = el.dataset.cfg;
+        if (el.type === 'checkbox') el.checked = !!cfg[key]; else el.value = cfg[key] ?? '';
+        el.addEventListener('change', () => {
+            cfg[key] = el.type === 'checkbox' ? el.checked : el.value.trim();
+            saveCfg();
+        });
+    });
+
+    const $ = id => document.getElementById(id);
+    const notify = (m, t) => (typeof showNotification === 'function' ? showNotification(m, t || 'success') : console.log(m));
+    function setStatus(el, text, color) {
+        el.textContent = text;
+        el.className = 'font-semibold ' + ({ ok: 'text-green-600', err: 'text-red-600', warn: 'text-amber-600', idle: 'text-gray-600' }[color] || 'text-gray-600');
+    }
+
+    // ---------- Navigasi panel Integrasi ----------
+    const integrasiSection = $('integrasiSection');
+    $('showIntegrasiBtn').addEventListener('click', () => {
+        if (!isAdminLoggedIn) { notify('Anda harus login sebagai admin untuk mengakses fitur ini!', 'error'); return; }
+        kasirDashboard.classList.add('hidden');
+        adminPanelSection.classList.add('hidden');
+        backupRestoreSection.classList.add('hidden');
+        integrasiSection.classList.remove('hidden');
+    });
+    [showKasirBtn, showAdminPanelBtn, showBackupRestoreBtn].forEach(btn =>
+        btn.addEventListener('click', () => integrasiSection.classList.add('hidden')));
+    adminLogoutBtn.addEventListener('click', () => {
+        integrasiSection.classList.add('hidden');
+        if (kasirDashboard.classList.contains('hidden')) showKasirBtn.click();
+    });
+
+    // =====================================================================
+    // 1) SERIAL / EDC
+    // =====================================================================
+    const S = { port: null, reader: null, keepReading: false, buf: '', onData: null, pending: null };
+    const logEl = $('serialLog');
+
+    function toDisplay(str) {
+        return str.replace(/[\x00-\x1f\x7f]/g, c => {
+            if (c === '\r') return '\\r'; if (c === '\n') return '\\n';
+            return '<' + c.charCodeAt(0).toString(16).padStart(2, '0').toUpperCase() + '>';
+        });
+    }
+    function log(dir, text) {
+        const t = new Date().toLocaleTimeString();
+        logEl.value += `[${t}] ${dir}: ${text}\n`;
+        logEl.scrollTop = logEl.scrollHeight;
+    }
+    $('serialLogClear').addEventListener('click', () => { logEl.value = ''; });
+
+    function updateSerialUI() {
+        const connected = !!S.port && S.keepReading;
+        setStatus($('serialStatus'), connected ? 'Tersambung' : 'Belum tersambung', connected ? 'ok' : 'err');
+        setStatus($('edcPortStatus'), connected ? 'Tersambung' : 'Belum tersambung', connected ? 'ok' : 'err');
+        $('serialConnectBtn').disabled = connected;
+        $('serialDisconnectBtn').disabled = !connected;
+    }
+
+    async function openPort(port) {
+        await port.open({
+            baudRate: parseInt(cfg.baud, 10),
+            dataBits: parseInt(cfg.dataBits, 10),
+            stopBits: parseInt(cfg.stopBits, 10),
+            parity: cfg.parity,
+            flowControl: cfg.flow
+        });
+        S.port = port;
+        S.keepReading = true;
+        S.buf = '';
+        updateSerialUI();
+        readLoop();
+    }
+
+    async function readLoop() {
+        while (S.port && S.port.readable && S.keepReading) {
+            S.reader = S.port.readable.getReader();
+            try {
+                while (true) {
+                    const { value, done } = await S.reader.read();
+                    if (done) break;
+                    if (value && value.length) {
+                        let text = '';
+                        for (const b of value) text += String.fromCharCode(b);
+                        S.buf += text;
+                        log('RX', toDisplay(text));
+                        if (S.onData) S.onData();
+                    }
+                }
+            } catch (e) {
+                log('ERR', e.message || String(e));
+            } finally {
+                try { S.reader.releaseLock(); } catch (e) { }
+                S.reader = null;
+            }
+        }
+        // Port lepas (kabel dicabut, dll)
+        if (S.keepReading) { S.keepReading = false; S.port = null; updateSerialUI(); notify('Koneksi mesin serial terputus', 'error'); }
+    }
+
+    $('serialConnectBtn').addEventListener('click', async () => {
+        if (!('serial' in navigator)) { alert('Browser ini belum mendukung Web Serial. Pakai Chrome atau Edge versi desktop, lewat HTTPS atau localhost.'); return; }
+        try {
+            const port = await navigator.serial.requestPort();
+            await openPort(port);
+            log('SYS', `Port dibuka @ ${cfg.baud} baud`);
+            notify('Mesin serial tersambung');
+        } catch (e) {
+            log('ERR', e.message || String(e));
+            if (e.name !== 'NotFoundError') notify('Gagal membuka port: ' + e.message, 'error');
+        }
+    });
+
+    async function closePort() {
+        S.keepReading = false;
+        try { if (S.reader) await S.reader.cancel(); } catch (e) { }
+        try { if (S.port) await S.port.close(); } catch (e) { }
+        S.port = null; S.reader = null;
+        updateSerialUI();
+    }
+    $('serialDisconnectBtn').addEventListener('click', async () => { await closePort(); log('SYS', 'Port ditutup'); });
+
+    // Sambungkan ulang otomatis ke port yang sudah pernah diizinkan
+    if ('serial' in navigator) {
+        navigator.serial.getPorts().then(async ports => {
+            if (ports.length === 1) {
+                try { await openPort(ports[0]); log('SYS', 'Tersambung otomatis ke port yang pernah diizinkan'); } catch (e) { log('ERR', e.message); }
+            }
+        }).catch(() => { });
+        navigator.serial.addEventListener('disconnect', () => { if (S.keepReading) { closePort(); notify('Mesin serial dicabut', 'error'); } });
+    }
+
+    // ----- Membangun & mengirim frame -----
+    function nextInvoice() {
+        const n = (parseInt(localStorage.getItem('edcInvoiceCounter') || '0', 10) + 1) % 1000000;
+        localStorage.setItem('edcInvoiceCounter', String(n));
+        return String(n).padStart(6, '0');
+    }
+    function asciiToHex(s) { return Array.from(s).map(c => c.charCodeAt(0).toString(16).padStart(2, '0')).join(' '); }
+
+    function buildFrame(template, vars) {
+        const hexMode = cfg.format === 'hex';
+        let tpl = template;
+        Object.keys(vars).forEach(k => {
+            tpl = tpl.split('{' + k + '}').join(hexMode ? asciiToHex(String(vars[k])) : String(vars[k]));
+        });
+        let bytes;
+        if (hexMode) {
+            const clean = tpl.replace(/0x/gi, '').replace(/[^0-9a-fA-F]/g, '');
+            if (clean.length % 2 !== 0) throw new Error('Format HEX tidak valid (jumlah digit ganjil)');
+            bytes = [];
+            for (let i = 0; i < clean.length; i += 2) bytes.push(parseInt(clean.substr(i, 2), 16));
+        } else {
+            bytes = Array.from(new TextEncoder().encode(tpl));
+        }
+        const term = { none: [], cr: [0x0d], lf: [0x0a], crlf: [0x0d, 0x0a] }[cfg.terminator] || [];
+        bytes = bytes.concat(term);
+        if (cfg.lrc) {
+            const body = bytes.concat([0x03]);
+            const lrc = body.reduce((a, b) => a ^ b, 0);
+            bytes = [0x02].concat(body, [lrc]);
+        }
+        return Uint8Array.from(bytes);
+    }
+
+    async function serialSend(bytes) {
+        if (!S.port || !S.port.writable) throw new Error('Mesin serial belum tersambung');
+        const writer = S.port.writable.getWriter();
+        try { await writer.write(bytes); } finally { writer.releaseLock(); }
+        log('TX', toDisplay(String.fromCharCode(...bytes)));
+    }
+
+    $('serialTestBtn').addEventListener('click', async () => {
+        const raw = $('serialTestInput').value;
+        if (!raw) return;
+        try { await serialSend(buildFrame(raw, {})); } catch (e) { notify(e.message, 'error'); log('ERR', e.message); }
+    });
+
+    // ----- Alur pembayaran EDC di kasir -----
+    const edcTxStatus = $('edcTxStatus');
+
+    function currentTotal() { return parseFloat(totalEl.textContent.replace(/[^0-9]/g, '')) || 0; }
+
+    function refreshEdcTotal() { $('edcTotal').textContent = totalEl.textContent; }
+    new MutationObserver(refreshEdcTotal).observe(totalEl, { childList: true, characterData: true, subtree: true });
+
+    metodePembayaranSelect.addEventListener('change', () => {
+        const v = metodePembayaranSelect.value;
+        $('pembayaranEdc').classList.toggle('hidden', v !== 'edc');
+        if (v === 'edc') {
+            pembayaranTunaiDiv.classList.add('hidden');
+            pembayaranTransferDiv.classList.add('hidden');
+            refreshEdcTotal();
+            updateSerialUI();
+        }
+    });
+
+    function catatTransaksiNonTunai(metode, ref) {
+        const total = Math.round(currentTotal());
+        const transaksi = {
+            tanggal: new Date().toLocaleString(),
+            item: keranjang.map(i => ({ nama: i.nama, harga: i.harga, jumlah: i.jumlah, diskonPersenItem: i.diskonPersenItem })),
+            pajakPersenTransaksi: parseFloat(pajakPersenInput.value) || 0,
+            total: total, bayar: total, kembalian: 0, metode: metode
+        };
+        if (ref) transaksi.referensi = ref;
+        riwayat.push(transaksi);
+        localStorage.setItem('riwayatPenjualan', JSON.stringify(riwayat));
+        keranjang = [];
+        updateKeranjang();
+        updateRiwayat();
+        $('jumlahBayar').value = '';
+        kembalianEl.textContent = 'Rp 0';
+        $('cetakStruk').disabled = false;
+        if (typeof triggerAutoSync === 'function') triggerAutoSync();
+    }
+
+    function waitForEdcResponse(timeoutSec) {
+        return new Promise((resolve, reject) => {
+            let okRe, failRe;
+            try { okRe = new RegExp(cfg.okRegex, 'i'); failRe = new RegExp(cfg.failRegex, 'i'); }
+            catch (e) { return reject(new Error('Regex respon tidak valid: ' + e.message)); }
+            const timer = setTimeout(() => { cleanup(); reject(new Error('Timeout: mesin tidak merespon')); }, timeoutSec * 1000);
+            function cleanup() { clearTimeout(timer); S.onData = null; S.pending = null; }
+            function check() {
+                const text = S.buf;
+                if (failRe.test(text)) { cleanup(); reject(new Error('Ditolak mesin: ' + toDisplay(text).slice(-120))); }
+                else if (okRe.test(text)) { cleanup(); resolve(text); }
+            }
+            S.onData = check;
+            S.pending = { cancel: () => { cleanup(); reject(new Error('Dibatalkan oleh kasir')); } };
+            check();
+        });
+    }
+
+    $('edcKirimBtn').addEventListener('click', async () => {
+        if (keranjang.length === 0) { alert('Keranjang kosong!'); return; }
+        if (!S.port) { alert('Mesin serial belum tersambung. Sambungkan dulu di menu Integrasi (admin).'); return; }
+        const total = Math.round(currentTotal());
+        const vars = {
+            AMOUNT: total,
+            AMOUNT12: String(total).padStart(12, '0'),
+            AMOUNT_CENT12: String(total * 100).padStart(12, '0'),
+            INVOICE: nextInvoice()
+        };
+        $('edcKirimBtn').disabled = true;
+        $('edcBatalBtn').disabled = false;
+        setStatus(edcTxStatus, 'Menunggu pembayaran di mesin...', 'warn');
+        try {
+            S.buf = '';
+            await serialSend(buildFrame(cfg.template, vars));
+            const resp = await waitForEdcResponse(parseInt(cfg.timeout, 10) || 90);
+            const ref = toDisplay(resp).slice(0, 160);
+            catatTransaksiNonTunai('Kartu (EDC)', ref);
+            setStatus(edcTxStatus, 'Pembayaran berhasil', 'ok');
+            notify('Pembayaran EDC berhasil!');
+            alert('Transaksi EDC selesai! Klik "Cetak Struk" untuk struk.');
+        } catch (e) {
+            setStatus(edcTxStatus, e.message, 'err');
+            notify(e.message, 'error');
+        } finally {
+            $('edcKirimBtn').disabled = false;
+            $('edcBatalBtn').disabled = true;
+        }
+    });
+
+    $('edcBatalBtn').addEventListener('click', () => { if (S.pending) S.pending.cancel(); });
+
+    $('edcManualBtn').addEventListener('click', () => {
+        if (keranjang.length === 0) { alert('Keranjang kosong!'); return; }
+        if (!confirm('Pastikan mesin EDC sudah menampilkan APPROVED. Catat transaksi ini sebagai lunas (manual)?')) return;
+        if (S.pending) S.pending.cancel();
+        catatTransaksiNonTunai('Kartu (EDC) - manual', 'konfirmasi manual kasir');
+        setStatus(edcTxStatus, 'Dicatat manual', 'ok');
+        notify('Transaksi EDC dicatat manual');
+    });
+
+    // =====================================================================
+    // Snapshot data + merge (dipakai Drive & GitHub)
+    // =====================================================================
+    function makeSnapshot(riwayatList) {
+        return {
+            app: 'aplikasi-kasir', version: 2, updatedAt: new Date().toISOString(),
+            katalogProduk: katalogProduk,
+            riwayatPenjualan: riwayatList || riwayat,
+            daftarRekeningBank: daftarRekeningBank
+        };
+    }
+    const trxKey = t => [t.tanggal, t.total, t.metode, (t.item || []).length].join('|');
+
+    // riwayat remote yang belum ada di lokal ditaruh DI DEPAN, supaya transaksi lokal terakhir tetap terakhir (untuk cetak struk)
+    function mergeRiwayat(remoteList) {
+        const have = new Set(riwayat.map(trxKey));
+        const onlyRemote = (remoteList || []).filter(t => !have.has(trxKey(t)));
+        return onlyRemote.concat(riwayat);
+    }
+
+    function applyRemote(remote) {
+        if (!remote || !Array.isArray(remote.katalogProduk)) throw new Error('Isi file tidak sesuai format aplikasi kasir');
+        katalogProduk = remote.katalogProduk.map(p => ({
+            ...p,
+            diskonProduk: p.diskonProduk !== undefined ? p.diskonProduk : 0,
+            gambar: p.gambar || DEFAULT_IMAGE_BASE64
+        }));
+        if (Array.isArray(remote.daftarRekeningBank)) daftarRekeningBank = remote.daftarRekeningBank;
+        riwayat = mergeRiwayat(remote.riwayatPenjualan);
+        localStorage.setItem('katalogProduk', JSON.stringify(katalogProduk));
+        localStorage.setItem('riwayatPenjualan', JSON.stringify(riwayat));
+        localStorage.setItem('daftarRekeningBank', JSON.stringify(daftarRekeningBank));
+        updateKatalogKasir(); updateKatalogAdmin(); updateRiwayat(); updateDaftarRekening();
+    }
+
+    // Auto-sync dengan debounce (dipanggil dari script utama setiap data tersimpan)
+    let autoTimer = null;
+    window.triggerAutoSync = function () {
+        clearTimeout(autoTimer);
+        autoTimer = setTimeout(async () => {
+            if (cfg.autoDrive && cfg.gClientId) {
+                try { await driveUpload(true); } catch (e) { console.warn('Auto Drive gagal', e); setStatus($('driveStatus'), 'Auto-simpan gagal: ' + e.message, 'err'); }
+            }
+            if (cfg.autoGh && cfg.ghToken) {
+                try { await ghPush(true); } catch (e) { console.warn('Auto GitHub gagal', e); setStatus($('ghStatus'), 'Auto-kirim gagal: ' + e.message, 'err'); }
+            }
+        }, 3000);
+    };
+
+    // =====================================================================
+    // 2) GOOGLE DRIVE
+    // =====================================================================
+    const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+    let gToken = null, gTokenExp = 0, tokenClient = null;
+
+    function loadGis() {
+        return new Promise((resolve, reject) => {
+            if (window.google && google.accounts && google.accounts.oauth2) return resolve();
+            const s = document.createElement('script');
+            s.src = 'https://accounts.google.com/gsi/client';
+            s.async = true;
+            s.onload = () => resolve();
+            s.onerror = () => reject(new Error('Gagal memuat Google Identity Services'));
+            document.head.appendChild(s);
+        });
+    }
+
+    async function getDriveToken(interactive) {
+        if (gToken && Date.now() < gTokenExp - 60000) return gToken;
+        if (!cfg.gClientId) throw new Error('Isi OAuth Client ID dulu');
+        await loadGis();
+        return new Promise((resolve, reject) => {
+            tokenClient = google.accounts.oauth2.initTokenClient({
+                client_id: cfg.gClientId,
+                scope: DRIVE_SCOPE,
+                callback: (resp) => {
+                    if (resp.error) return reject(new Error(resp.error_description || resp.error));
+                    gToken = resp.access_token;
+                    gTokenExp = Date.now() + (parseInt(resp.expires_in, 10) || 3600) * 1000;
+                    setStatus($('driveStatus'), 'Tersambung', 'ok');
+                    resolve(gToken);
+                },
+                error_callback: (err) => reject(new Error(err.message || err.type || 'Login Google dibatalkan'))
+            });
+            tokenClient.requestAccessToken({ prompt: interactive ? 'consent' : '' });
+        });
+    }
+
+    async function driveFetch(url, opts, interactive) {
+        const token = await getDriveToken(interactive);
+        const res = await fetch(url, Object.assign({}, opts, { headers: Object.assign({ Authorization: 'Bearer ' + token }, (opts && opts.headers) || {}) }));
+        if (!res.ok) {
+            let msg = res.status + ' ' + res.statusText;
+            try { const j = await res.json(); if (j.error && j.error.message) msg = j.error.message; } catch (e) { }
+            const err = new Error(msg); err.status = res.status; throw err;
+        }
+        return res;
+    }
+
+    async function findDriveFile(nameOverride) {
+        const cached = localStorage.getItem('driveFileId');
+        const name = (nameOverride || cfg.driveFile || 'kasir-data.json').replace(/'/g, "\\'");
+        const q = encodeURIComponent(`name='${name}' and trashed=false`);
+        const res = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc&pageSize=1`);
+        const j = await res.json();
+        if (j.files && j.files.length) { localStorage.setItem('driveFileId', j.files[0].id); return j.files[0]; }
+        if (cached) localStorage.removeItem('driveFileId');
+        return null;
+    }
+
+    async function driveDownloadJson(fileId) {
+        const res = await driveFetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`);
+        return res.json();
+    }
+
+    async function driveUpload(silent, nameOverride) {
+        setStatus($('driveStatus'), 'Menyimpan...', 'warn');
+        const file = await findDriveFile(nameOverride);
+        let remote = null;
+        if (file) { try { remote = await driveDownloadJson(file.id); } catch (e) { } }
+        const merged = remote && Array.isArray(remote.riwayatPenjualan) ? mergeRiwayat(remote.riwayatPenjualan) : riwayat;
+        const body = JSON.stringify(makeSnapshot(merged));
+
+        if (file) {
+            await driveFetch(`https://www.googleapis.com/upload/drive/v3/files/${file.id}?uploadType=media`, {
+                method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body
+            });
+        } else {
+            const boundary = 'kasir' + Date.now();
+            const meta = { name: nameOverride || cfg.driveFile || 'kasir-data.json', mimeType: 'application/json' };
+            const multipart =
+                `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n` +
+                `--${boundary}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${boundary}--`;
+            const res = await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
+                method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + boundary }, body: multipart
+            });
+            const j = await res.json();
+            localStorage.setItem('driveFileId', j.id);
+        }
+        const now = new Date().toLocaleString();
+        setStatus($('driveStatus'), 'Tersimpan', 'ok');
+        $('driveLast').textContent = 'Terakhir disimpan ke Drive: ' + now;
+        if (!silent) notify('Data tersimpan di Google Drive');
+    }
+
+    $('driveLoginBtn').addEventListener('click', async () => {
+        try { await getDriveToken(true); notify('Login Google berhasil'); }
+        catch (e) { setStatus($('driveStatus'), e.message, 'err'); notify(e.message, 'error'); }
+    });
+    $('driveUploadBtn').addEventListener('click', async () => {
+        try { await driveUpload(false); }
+        catch (e) { setStatus($('driveStatus'), e.message, 'err'); notify('Drive: ' + e.message, 'error'); }
+    });
+    $('driveDownloadBtn').addEventListener('click', async () => {
+        try {
+            setStatus($('driveStatus'), 'Mengambil...', 'warn');
+            const file = await findDriveFile();
+            if (!file) { setStatus($('driveStatus'), 'File belum ada di Drive', 'warn'); notify('File belum ada di Drive', 'error'); return; }
+            if (!confirm('Ambil data dari Google Drive? Produk & rekening lokal akan diganti, riwayat penjualan digabung.')) { setStatus($('driveStatus'), 'Tersambung', 'ok'); return; }
+            applyRemote(await driveDownloadJson(file.id));
+            setStatus($('driveStatus'), 'Data diambil', 'ok');
+            $('driveLast').textContent = 'Terakhir diambil dari Drive: ' + new Date().toLocaleString();
+            notify('Data dari Drive berhasil dimuat');
+        } catch (e) { setStatus($('driveStatus'), e.message, 'err'); notify('Drive: ' + e.message, 'error'); }
+    });
+
+    // =====================================================================
+    // 3) GITHUB
+    // =====================================================================
+    function ghBase() {
+        if (!cfg.ghOwner || !cfg.ghRepo) throw new Error('Isi Owner dan Repo GitHub dulu');
+        const path = (cfg.ghPath || 'data/kasir-data.json').split('/').map(encodeURIComponent).join('/');
+        return `https://api.github.com/repos/${encodeURIComponent(cfg.ghOwner)}/${encodeURIComponent(cfg.ghRepo)}/contents/${path}`;
+    }
+    function ghHeaders(extra) {
+        const h = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+        if (cfg.ghToken) h.Authorization = 'Bearer ' + cfg.ghToken;
+        return Object.assign(h, extra || {});
+    }
+    function b64utf8(str) {
+        const bytes = new TextEncoder().encode(str);
+        let bin = ''; const ch = 0x8000;
+        for (let i = 0; i < bytes.length; i += ch) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + ch));
+        return btoa(bin);
+    }
+    function fromB64utf8(b64) {
+        const bin = atob(b64.replace(/\s/g, ''));
+        return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+    }
+    async function ghErr(res) {
+        let msg = res.status + ' ' + res.statusText;
+        try { const j = await res.json(); if (j.message) msg = j.message; } catch (e) { }
+        if (res.status === 401) msg = 'Token tidak valid / kadaluarsa';
+        if (res.status === 403 && !cfg.ghToken) msg = 'Akses ditolak (repo privat butuh token)';
+        const e = new Error(msg); e.status = res.status; return e;
+    }
+
+    // Mengembalikan { sha, data } atau null jika file belum ada
+    async function ghGet() {
+        const url = `${ghBase()}?ref=${encodeURIComponent(cfg.ghBranch || 'main')}`;
+        const res = await fetch(url, { headers: ghHeaders() });
+        if (res.status === 404) return null;
+        if (!res.ok) throw await ghErr(res);
+        const meta = await res.json();
+        let text;
+        if (meta.content && meta.encoding === 'base64') {
+            text = fromB64utf8(meta.content);
+        } else {
+            // file > 1 MB: ambil isi mentah
+            const raw = await fetch(url, { headers: ghHeaders({ Accept: 'application/vnd.github.raw+json' }) });
+            if (!raw.ok) throw await ghErr(raw);
+            text = await raw.text();
+        }
+        return { sha: meta.sha, data: JSON.parse(text) };
+    }
+
+    async function ghPush(silent) {
+        if (!cfg.ghToken) throw new Error('Isi Personal Access Token untuk mengirim data');
+        setStatus($('ghStatus'), 'Mengirim...', 'warn');
+        for (let attempt = 0; attempt < 2; attempt++) {
+            const remote = await ghGet();
+            const merged = remote && remote.data && Array.isArray(remote.data.riwayatPenjualan) ? mergeRiwayat(remote.data.riwayatPenjualan) : riwayat;
+            const body = {
+                message: 'Update data kasir ' + new Date().toISOString(),
+                content: b64utf8(JSON.stringify(makeSnapshot(merged), null, 1)),
+                branch: cfg.ghBranch || 'main'
+            };
+            if (remote) body.sha = remote.sha;
+            const res = await fetch(ghBase(), { method: 'PUT', headers: ghHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
+            if (res.status === 409 || res.status === 422) { if (attempt === 0) continue; }
+            if (!res.ok) throw await ghErr(res);
+            setStatus($('ghStatus'), 'Terkirim', 'ok');
+            $('ghLast').textContent = 'Terakhir dikirim ke GitHub: ' + new Date().toLocaleString();
+            if (!silent) notify('Data terkirim ke GitHub');
+            return;
+        }
+    }
+
+    async function ghPull(silent) {
+        setStatus($('ghStatus'), 'Menarik...', 'warn');
+        const remote = await ghGet();
+        if (!remote) { setStatus($('ghStatus'), 'File belum ada di repo', 'warn'); if (!silent) notify('File data belum ada di repo GitHub', 'error'); return false; }
+        if (!silent && !confirm('Tarik data dari GitHub? Produk & rekening lokal akan diganti, riwayat penjualan digabung.')) { setStatus($('ghStatus'), 'Dibatalkan', 'idle'); return false; }
+        applyRemote(remote.data);
+        setStatus($('ghStatus'), 'Data ditarik', 'ok');
+        $('ghLast').textContent = 'Terakhir ditarik dari GitHub: ' + new Date().toLocaleString();
+        if (!silent) notify('Data dari GitHub berhasil dimuat');
+        return true;
+    }
+
+    $('ghPullBtn').addEventListener('click', async () => {
+        try { await ghPull(false); } catch (e) { setStatus($('ghStatus'), e.message, 'err'); notify('GitHub: ' + e.message, 'error'); }
+    });
+    $('ghPushBtn').addEventListener('click', async () => {
+        try { await ghPush(false); } catch (e) { setStatus($('ghStatus'), e.message, 'err'); notify('GitHub: ' + e.message, 'error'); }
+    });
+
+    // Tarik otomatis saat aplikasi dibuka
+    if (cfg.ghPullOnLoad && cfg.ghOwner && cfg.ghRepo) {
+        ghPull(true).then(ok => { if (ok) notify('Data diperbarui dari GitHub'); })
+            .catch(e => { setStatus($('ghStatus'), e.message, 'err'); console.warn('Auto-pull GitHub gagal', e); });
+    }
+
+    // =====================================================================
+    // 4) BACKUP OTOMATIS HARIAN
+    // =====================================================================
+    const todayStr = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+    let bkRunning = false, bkLastAttempt = 0;
+    const withTimeout = (p, ms, label) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(label + ' timeout')), ms))]);
+
+    function downloadBackup(day) {
+        const blob = new Blob([JSON.stringify(makeSnapshot(), null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = `Aplikasi_backup_${day}.json`;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+    async function runBackup(manual) {
+        if (bkRunning) return;
+        bkRunning = true; bkLastAttempt = Date.now();
+        const day = todayStr();
+        const ok = [], fail = [];
+        setStatus($('bkStatus'), 'Sedang backup...', 'warn');
+        try {
+            if (cfg.backupDownload && (manual || localStorage.getItem('lastBackupDownload') !== day)) {
+                try { downloadBackup(day); localStorage.setItem('lastBackupDownload', day); ok.push('file lokal'); } catch (e) { fail.push('file lokal: ' + e.message); }
+            }
+            if (cfg.backupDrive) {
+                if (!cfg.gClientId) fail.push('Drive: Client ID belum diisi');
+                else try { await withTimeout(driveUpload(true, `kasir-backup-${day}.json`), 60000, 'Drive'); ok.push('Drive'); } catch (e) { fail.push('Drive: ' + e.message); }
+            }
+            if (cfg.backupGh) {
+                if (!cfg.ghOwner || !cfg.ghRepo) fail.push('GitHub: owner/repo belum diisi');
+                else if (!cfg.ghToken) fail.push('GitHub: token kosong (centang "Ingat token")');
+                else try { await withTimeout(ghPush(true), 60000, 'GitHub'); ok.push('GitHub'); } catch (e) { fail.push('GitHub: ' + e.message); }
+            }
+            const stamp = new Date().toLocaleString();
+            if (fail.length === 0 && ok.length > 0) {
+                localStorage.setItem('lastBackupDate', day);
+                localStorage.setItem('lastBackupInfo', stamp + ' → ' + ok.join(', '));
+                setStatus($('bkStatus'), 'Backup berhasil', 'ok');
+                notify('Backup harian berhasil (' + ok.join(', ') + ')');
+            } else if (ok.length === 0 && fail.length === 0) {
+                setStatus($('bkStatus'), 'Belum ada tujuan backup dipilih', 'warn');
+            } else {
+                setStatus($('bkStatus'), 'Ada yang gagal, dicoba lagi 10 menit lagi', 'err');
+                notify('Backup: ' + fail.join(' | '), 'error');
+                $('bkLast').textContent = 'Gagal: ' + fail.join(' | ');
+            }
+            if (fail.length === 0) $('bkLast').textContent = 'Backup terakhir: ' + (localStorage.getItem('lastBackupInfo') || '-');
+        } finally { bkRunning = false; }
+    }
+
+    function checkBackupSchedule() {
+        if (!cfg.backupAuto) return;
+        const m = /^(\d{1,2}):(\d{2})$/.exec(cfg.backupTime || '18:00');
+        if (!m) return;
+        const sched = new Date(); sched.setHours(+m[1], +m[2], 0, 0);
+        const day = todayStr();
+        if (Date.now() >= sched.getTime() && localStorage.getItem('lastBackupDate') !== day && Date.now() - bkLastAttempt > 10 * 60 * 1000) {
+            runBackup(false);
+        }
+    }
+    $('bkNowBtn').addEventListener('click', () => runBackup(true));
+    $('bkLast').textContent = localStorage.getItem('lastBackupInfo') ? 'Backup terakhir: ' + localStorage.getItem('lastBackupInfo') : '';
+    setInterval(checkBackupSchedule, 30000);
+    setTimeout(checkBackupSchedule, 5000);
+
+
+    // =====================================================================
+    // 5) PENYIMPANAN CLOUD: GitHub = data utama (file terpisah), Drive = cermin
+    // =====================================================================
+    const ghFileUrl = p => `https://api.github.com/repos/${encodeURIComponent(cfg.ghOwner)}/${encodeURIComponent(cfg.ghRepo)}/contents/${p.split('/').map(encodeURIComponent).join('/')}`;
+    const monthStr = () => new Date().toISOString().slice(0, 7);
+
+    async function ghFileGet(p) {
+        const url = ghFileUrl(p) + '?ref=' + encodeURIComponent(cfg.ghBranch || 'main');
+        const res = await fetch(url, { headers: ghHeaders() });
+        if (res.status === 404) return null;
+        if (!res.ok) throw await ghErr(res);
+        const meta = await res.json();
+        let text;
+        if (meta.content && meta.encoding === 'base64') text = fromB64utf8(meta.content);
+        else { const r = await fetch(url, { headers: ghHeaders({ Accept: 'application/vnd.github.raw+json' }) }); if (!r.ok) throw await ghErr(r); text = await r.text(); }
+        return { sha: meta.sha, data: JSON.parse(text) };
+    }
+
+    // Simpan file JSON; list=true => gabung dengan isi remote (transaksi tidak pernah hilang). Lewati jika tidak berubah.
+    async function ghUpsert(p, data, list) {
+        for (let attempt = 0; attempt < 2; attempt++) {
+            const remote = await ghFileGet(p);
+            let out = data;
+            if (list && remote && Array.isArray(remote.data)) {
+                const have = new Set(data.map(trxKey));
+                out = remote.data.filter(t => !have.has(trxKey(t))).concat(data);
+            }
+            if (remote && JSON.stringify(remote.data) === JSON.stringify(out)) return;
+            const body = { message: 'Update ' + p + ' ' + new Date().toISOString(), content: b64utf8(JSON.stringify(out, null, 1)), branch: cfg.ghBranch || 'main' };
+            if (remote) body.sha = remote.sha;
+            const res = await fetch(ghFileUrl(p), { method: 'PUT', headers: ghHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
+            if ((res.status === 409 || res.status === 422) && attempt === 0) continue;
+            if (!res.ok) throw await ghErr(res);
+            return;
+        }
+    }
+
+    async function cloudSave() {
+        if (!cfg.ghOwner || !cfg.ghRepo || !cfg.ghToken) throw new Error('Isi owner, repo, dan token GitHub dulu');
+        setStatus($('cloudStatus'), 'Menyimpan...', 'warn');
+        const m = monthStr();
+        riwayat.forEach(t => { if (!t._m) t._m = m; });          // tandai bulan transaksi
+        localStorage.setItem('riwayatPenjualan', JSON.stringify(riwayat));
+        const groups = {};
+        riwayat.forEach(t => (groups[t._m] = groups[t._m] || []).push(t));
+        await ghUpsert('data/produk.json', katalogProduk);
+        await ghUpsert('data/rekening.json', daftarRekeningBank);
+        for (const k of Object.keys(groups)) await ghUpsert(`data/transaksi/${k}.json`, groups[k], true);
+        let drive = '';
+        if (cfg.gClientId) { try { await withTimeout(driveUpload(true), 60000, 'Drive'); drive = ' + Drive'; } catch (e) { drive = ' (Drive gagal: ' + e.message + ')'; } }
+        setStatus($('cloudStatus'), 'Tersimpan di GitHub' + drive, drive.includes('gagal') ? 'warn' : 'ok');
+    }
+
+    async function cloudLoad(silent) {
+        if (!cfg.ghOwner || !cfg.ghRepo) throw new Error('Isi owner dan repo GitHub dulu');
+        setStatus($('cloudStatus'), 'Memuat...', 'warn');
+        const produk = await ghFileGet('data/produk.json');
+        if (!produk) { await cloudSave(); return; }                // repo masih kosong: unggah data lokal pertama kali
+        const rek = await ghFileGet('data/rekening.json');
+        let all = [];
+        const dir = await fetch(ghFileUrl('data/transaksi') + '?ref=' + encodeURIComponent(cfg.ghBranch || 'main'), { headers: ghHeaders() });
+        if (dir.ok) for (const f of await dir.json()) {
+            if (!/\.json$/.test(f.name)) continue;
+            const r = await ghFileGet(f.path);
+            if (r && Array.isArray(r.data)) all = all.concat(r.data);
+        }
+        applyRemote({ katalogProduk: produk.data, daftarRekeningBank: rek ? rek.data : [], riwayatPenjualan: all });
+        setStatus($('cloudStatus'), 'Data dimuat dari GitHub', 'ok');
+        if (!silent) notify('Data cloud berhasil dimuat');
+    }
+
+    // Hook: simpan cloud setelah perubahan data (debounce 3 dtk dari triggerAutoSync)
+    const prevTrigger = window.triggerAutoSync;
+    let cloudTimer = null;
+    window.triggerAutoSync = function () {
+        if (prevTrigger) prevTrigger();
+        if (!cfg.cloudMode) return;
+        clearTimeout(cloudTimer);
+        cloudTimer = setTimeout(() => cloudSave().catch(e => { setStatus($('cloudStatus'), 'Gagal: ' + e.message, 'err'); notify('Cloud: ' + e.message, 'error'); }), 3500);
+    };
+    $('cloudLoadBtn').addEventListener('click', () => cloudLoad(false).catch(e => { setStatus($('cloudStatus'), 'Gagal: ' + e.message, 'err'); notify('Cloud: ' + e.message, 'error'); }));
+    $('cloudSaveBtn').addEventListener('click', () => cloudSave().then(() => notify('Tersimpan di cloud')).catch(e => { setStatus($('cloudStatus'), 'Gagal: ' + e.message, 'err'); notify('Cloud: ' + e.message, 'error'); }));
+    if (cfg.cloudMode) cloudLoad(true).catch(e => setStatus($('cloudStatus'), 'Gagal: ' + e.message, 'err'));
+
+
+    updateSerialUI();
+})();
+
+    </script>
+    <script>
+/* =====================================================================
+   TOPPING / ADD-ON MENU
+   Produk punya daftar topping: [{nama, harga}]. Saat kasir klik produk
+   yang punya topping, muncul pilihan topping + jumlah + catatan.
+   Hasilnya masuk keranjang sebagai satu baris:
+   "Nasi Goreng (+Telur, +Keju) [tidak pedas]" dengan harga satuan = menu + topping.
+   ===================================================================== */
+function parseTopping(text) {
+    return String(text || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+        const m = l.match(/^(.*?)\s*[,|:;]\s*(?:rp\.?)?\s*([\d.]+)\s*$/i);
+        if (m && m[1].trim()) return { nama: m[1].trim(), harga: parseInt(m[2].replace(/\./g, ''), 10) || 0 };
+        return { nama: l, harga: 0 };
+    });
+}
+function formatTopping(list) {
+    return (list || []).map(t => `${t.nama}, ${t.harga}`).join('\n');
+}
+(function () {
+    'use strict';
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const rp = n => 'Rp ' + Number(n).toLocaleString('id-ID');
+
+    // ----- Modal pilihan topping -----
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    modal.innerHTML = `
+        <div class="modal-content" style="margin:5% auto; max-height:88vh; overflow-y:auto; position:relative;">
+            <span id="tpClose" class="absolute top-2 right-3 text-2xl cursor-pointer">&times;</span>
+            <h3 id="tpNama" class="text-lg font-bold text-gray-800 pr-6"></h3>
+            <p id="tpHarga" class="text-sm text-gray-500 mb-3"></p>
+            <p class="font-semibold text-sm mb-1">Pilih topping</p>
+            <div id="tpList" class="space-y-1 mb-3"></div>
+            <label class="block text-sm font-semibold mb-1" for="tpCatatan">Catatan untuk dapur</label>
+            <input id="tpCatatan" type="text" maxlength="80" class="w-full p-2 border rounded mb-3" placeholder="contoh: tidak pedas, tanpa bawang">
+            <div class="flex items-center justify-between mb-3">
+                <span class="font-semibold text-sm">Jumlah</span>
+                <div class="flex items-center">
+                    <button id="tpMinus" type="button" class="w-8 h-8 rounded bg-gray-200 hover:bg-gray-300"><i class="fas fa-minus"></i></button>
+                    <span id="tpQty" class="w-10 text-center font-semibold">1</span>
+                    <button id="tpPlus" type="button" class="w-8 h-8 rounded bg-gray-200 hover:bg-gray-300"><i class="fas fa-plus"></i></button>
+                </div>
+            </div>
+            <div class="flex justify-between font-bold mb-3"><span>Subtotal</span><span id="tpSubtotal">Rp 0</span></div>
+            <button id="tpTambah" type="button" class="w-full bg-green-500 text-white py-3 rounded hover:bg-green-600">
+                <i class="fas fa-cart-plus mr-1"></i>Tambah ke Keranjang
+            </button>
+        </div>`;
+    document.body.appendChild(modal);
+
+    const $ = id => document.getElementById(id);
+    let produk = null, qty = 1;
+
+    function unitPrice() {
+        let u = produk.harga;
+        $('tpList').querySelectorAll('input[type=checkbox]:checked').forEach(cb => { u += produk.topping[+cb.dataset.i].harga; });
+        return u;
+    }
+    function refresh() {
+        $('tpQty').textContent = qty;
+        $('tpSubtotal').textContent = rp(unitPrice() * qty);
+    }
+    function open(index) {
+        produk = katalogProduk[index];
+        qty = 1;
+        $('tpNama').textContent = produk.nama;
+        $('tpHarga').textContent = 'Harga menu ' + rp(produk.harga);
+        $('tpCatatan').value = '';
+        $('tpList').innerHTML = produk.topping.map((t, i) => `
+            <label class="flex items-center justify-between p-2 border rounded cursor-pointer hover:bg-gray-50">
+                <span><input type="checkbox" data-i="${i}" class="mr-2">${esc(t.nama)}</span>
+                <span class="text-sm text-gray-600">${t.harga > 0 ? '+ ' + rp(t.harga) : 'Gratis'}</span>
+            </label>`).join('');
+        refresh();
+        modal.style.display = 'block';
+    }
+    function close() { modal.style.display = 'none'; produk = null; }
+
+    $('tpClose').addEventListener('click', close);
+    modal.addEventListener('click', e => { if (e.target === modal) close(); });
+    $('tpList').addEventListener('change', refresh);
+    $('tpMinus').addEventListener('click', () => { qty = Math.max(1, qty - 1); refresh(); });
+    $('tpPlus').addEventListener('click', () => { qty++; refresh(); });
+
+    $('tpTambah').addEventListener('click', () => {
+        const chosen = Array.from($('tpList').querySelectorAll('input:checked')).map(cb => produk.topping[+cb.dataset.i]);
+        const note = $('tpCatatan').value.trim();
+        const label = chosen.length ? ' (' + chosen.map(t => '+' + t.nama).join(', ') + ')' : '';
+        const display = produk.nama + label + (note ? ' [' + note + ']' : '');
+        const unit = unitPrice();
+        const existing = keranjang.find(i => i.key === display);
+        if (existing) existing.jumlah += qty;
+        else keranjang.push({
+            nama: display, key: display, harga: unit, jumlah: qty,
+            diskonPersenItem: produk.diskonProduk || 0,
+            baseNama: produk.nama, toppings: chosen, catatan: note
+        });
+        updateKeranjang();
+        showNotification('Pesanan ditambah ke keranjang!', 'success');
+        close();
+    });
+
+    // Intercept klik produk (fase capture di parent) supaya produk bertopping membuka modal
+    const list = document.getElementById('produkListKasir');
+    list.parentElement.addEventListener('click', e => {
+        const item = e.target.closest('.produk-item');
+        if (!item || !list.contains(item)) return;
+        const p = katalogProduk[parseInt(item.dataset.index, 10)];
+        if (p && Array.isArray(p.topping) && p.topping.length) {
+            e.stopImmediatePropagation();
+            e.stopPropagation();
+            open(parseInt(item.dataset.index, 10));
+        }
+    }, true);
+})();
+
     </script>
 </body>
 </html>
