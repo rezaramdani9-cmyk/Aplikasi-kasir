@@ -1,0 +1,39 @@
+{
+ "app": "aplikasi-kasir",
+ "version": 2,
+ "updatedAt": "2026-12-18T05:50:13.038Z",
+ "katalogProduk": [
+  {
+   "nama": "Roti Tawar",
+   "harga": 15000,
+   "gambar": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+   "diskonProduk": 0
+  },
+  {
+   "nama": "Susu Kotak",
+   "harga": 10000,
+   "gambar": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+   "diskonProduk": 0
+  },
+  {
+   "nama": "Indomie Goreng",
+   "harga": 3000,
+   "gambar": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+   "diskonProduk": 0
+  },
+  {
+   "nama": "Teh Botol",
+   "harga": 5000,
+   "gambar": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+   "diskonProduk": 0
+  },
+  {
+   "nama": "Sabun Mandi",
+   "harga": 25000,
+   "gambar": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
+   "diskonProduk": 0
+  }
+ ],
+ "riwayatPenjualan": [],
+ "daftarRekeningBank": []
+}
