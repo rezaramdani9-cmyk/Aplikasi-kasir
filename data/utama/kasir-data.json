@@ -1,7 +1,7 @@
 {
  "app": "aplikasi-kasir",
  "version": 2,
- "updatedAt": "2026-12-18T06:16:02.713Z",
+ "updatedAt": "2026-12-18T06:18:50.675Z",
  "katalogProduk": [
   {
    "nama": "Roti Tawar",
@@ -34,6 +34,25 @@
    "diskonProduk": 0
   }
  ],
- "riwayatPenjualan": [],
+ "riwayatPenjualan": [
+  {
+   "tanggal": "18/12/2026, 13.18.31",
+   "ts": 1797574711883,
+   "cabang": "utama",
+   "item": [
+    {
+     "nama": "Indomie Goreng",
+     "harga": 3000,
+     "jumlah": 1,
+     "diskonPersenItem": 0
+    }
+   ],
+   "pajakPersenTransaksi": 10,
+   "total": 3300,
+   "bayar": 5000,
+   "kembalian": 1700,
+   "metode": "Tunai"
+  }
+ ],
  "daftarRekeningBank": []
 }
