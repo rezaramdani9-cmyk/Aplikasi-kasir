@@ -1466,8 +1466,18 @@
             const totalAkhirTransaksi = subtotalSetelahDiskonGlobal + pajakNominal;
 
 
+            // Logo & nama toko otomatis ikut pengaturan (logo muncul hanya jika admin sudah upload logo)
+            let logoStruk = '';
+            try {
+                const lg = localStorage.getItem('logoApp');
+                if (lg) logoStruk = `<div style="text-align:center;margin-bottom:4px"><img src="${lg}" alt="Logo" style="max-height:64px;max-width:140px;object-fit:contain"></div>`;
+            } catch (e) { }
+            const namaToko = String(localStorage.getItem('namaAplikasi') || document.getElementById('judulAppText').textContent || 'Aplikasi Kasir')
+                .replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
             struk.innerHTML = `
-                <h4 style="text-align: center; font-weight: bold;">Aplikasi kelontong</h4>
+                ${logoStruk}
+                <h4 style="text-align: center; font-weight: bold;">${namaToko}</h4>
                 <p style="text-align: center;">Tanggal: ${transaksiTerakhir.tanggal}</p>
                 <hr>
                 <table style="width: 100%; border-collapse: collapse; font-size: 10px;">
@@ -1499,7 +1509,7 @@
             setTimeout(() => {
                 window.print();
                 document.getElementById('strukContainer').classList.add('hidden');
-            }, 100);
+            }, 300);
         });
 
         function updateRiwayat() {
@@ -2463,6 +2473,7 @@
     // =====================================================================
     const ghFileUrl = p => `https://api.github.com/repos/${encodeURIComponent(cfg.ghOwner)}/${encodeURIComponent(cfg.ghRepo)}/contents/${p.split('/').map(encodeURIComponent).join('/')}`;
     const monthStr = () => new Date().toISOString().slice(0, 7);
+    const bulanDari = t => { const d = t && t.ts ? new Date(t.ts) : new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
 
     async function ghFileGet(p) {
         const url = ghFileUrl(p) + '?ref=' + encodeURIComponent(cfg.ghBranch || 'main');
@@ -2495,19 +2506,21 @@
         }
     }
 
-    async function cloudSave() {
+    // soloTrx = true: hanya kirim transaksi (untuk menu Keuangan), tanpa produk/rekening/Drive
+    async function cloudSave(soloTrx) {
         if (!cfg.ghOwner || !cfg.ghRepo || !cfg.ghToken) throw new Error('Isi owner, repo, dan token GitHub dulu');
         setStatus($('cloudStatus'), 'Menyimpan...', 'warn');
-        const m = monthStr();
-        riwayat.forEach(t => { if (!t._m) t._m = m; });          // tandai bulan transaksi
+        riwayat.forEach(t => { if (!t._m) t._m = bulanDari(t); });          // tandai bulan transaksi
         localStorage.setItem('riwayatPenjualan', JSON.stringify(riwayat));
         const groups = {};
         riwayat.forEach(t => (groups[t._m] = groups[t._m] || []).push(t));
-        await ghUpsert(`data/${CAB}/produk.json`, katalogProduk);
-        await ghUpsert(`data/${CAB}/rekening.json`, daftarRekeningBank);
+        if (!soloTrx) {
+            await ghUpsert(`data/${CAB}/produk.json`, katalogProduk);
+            await ghUpsert(`data/${CAB}/rekening.json`, daftarRekeningBank);
+        }
         for (const k of Object.keys(groups)) await ghUpsert(`data/${CAB}/transaksi/${k}.json`, groups[k], true);
         let drive = '';
-        if (cfg.gsUrl) { try { await withTimeout(driveUpload(true), 60000, 'Drive'); drive = ' + Drive'; } catch (e) { drive = ' (Drive gagal: ' + e.message + ')'; } }
+        if (!soloTrx && cfg.gsUrl) { try { await withTimeout(driveUpload(true), 60000, 'Drive'); drive = ' + Drive'; } catch (e) { drive = ' (Drive gagal: ' + e.message + ')'; } }
         setStatus($('cloudStatus'), 'Tersimpan di GitHub' + drive, drive.includes('gagal') ? 'warn' : 'ok');
     }
 
@@ -2534,9 +2547,10 @@
     let cloudTimer = null;
     window.triggerAutoSync = function () {
         if (prevTrigger) prevTrigger();
-        if (!cfg.cloudMode) return;
+        const siapGh = !!(cfg.ghOwner && cfg.ghRepo && cfg.ghToken);
+        if (!cfg.cloudMode && !siapGh) return;      // tanpa mode cloud pun, transaksi tetap dikirim agar masuk menu Keuangan
         clearTimeout(cloudTimer);
-        cloudTimer = setTimeout(() => cloudSave().catch(e => { setStatus($('cloudStatus'), 'Gagal: ' + e.message, 'err'); notify('Cloud: ' + e.message, 'error'); }), 3500);
+        cloudTimer = setTimeout(() => cloudSave(!cfg.cloudMode).catch(e => { setStatus($('cloudStatus'), 'Gagal: ' + e.message, 'err'); notify('Cloud: ' + e.message, 'error'); }), 3500);
     };
     $('cloudLoadBtn').addEventListener('click', () => cloudLoad(false).catch(e => { setStatus($('cloudStatus'), 'Gagal: ' + e.message, 'err'); notify('Cloud: ' + e.message, 'error'); }));
     $('cloudSaveBtn').addEventListener('click', () => cloudSave().then(() => notify('Tersimpan di cloud')).catch(e => { setStatus($('cloudStatus'), 'Gagal: ' + e.message, 'err'); notify('Cloud: ' + e.message, 'error'); }));
@@ -2646,25 +2660,43 @@
     }
 
     async function keuLoad() {
-        if (!(cfg.ghOwner && cfg.ghRepo)) throw new Error(adminRole === 'administrator' ? 'Isi owner & repo GitHub di menu Integrasi dulu' : 'GitHub belum diisi di perangkat ini. Minta akun administrator (reza) mengisinya di menu Integrasi.');
-        $('keuStatus').textContent = 'Memuat data semua cabang dari GitHub...';
-        const ref = '?ref=' + encodeURIComponent(cfg.ghBranch || 'main');
-        const list = async p => { const r = await fetch(ghFileUrl(p) + ref + '&t=' + Date.now(), { headers: ghHeaders(), cache: 'no-store' }); if (r.status === 404) return null; if (!r.ok) throw await ghErr(r); return r.json(); };
-        const root = await list('data');
-        const dirs = (root || []).filter(f => f.type === 'dir').map(f => f.name);
-        const fromM = $('keuDari').value.slice(0, 7);
         const rows = [], found = [];
-        for (const c of dirs) {
-            const files = await list(`data/${c}/transaksi`);
-            if (!Array.isArray(files)) continue;
-            found.push(c);
-            for (const f of files) {
-                if (!/^\d{4}-\d{2}\.json$/.test(f.name) || f.name.slice(0, 7) < fromM) continue;   // file bulan lebih lama tak mungkin memuat transaksi di rentang ini
-                const d = await ghFileGet(f.path);
-                if (d && Array.isArray(d.data)) d.data.forEach(t => rows.push({ cab: c, ts: tsOf(t), total: Number(t.total) || 0 }));
-            }
+        let warn = '';
+        if (cfg.ghOwner && cfg.ghRepo) {
+            try {
+                $('keuStatus').textContent = 'Memuat data semua cabang dari GitHub...';
+                // kirim dulu transaksi perangkat ini supaya yang terbaru ikut terhitung
+                if (cfg.ghToken) { try { await cloudSave(true); } catch (e) { warn = ' · transaksi terbaru belum terkirim ke GitHub: ' + e.message; } }
+                const ref = '?ref=' + encodeURIComponent(cfg.ghBranch || 'main');
+                const list = async p => { const r = await fetch(ghFileUrl(p) + ref + '&t=' + Date.now(), { headers: ghHeaders(), cache: 'no-store' }); if (r.status === 404) return null; if (!r.ok) throw await ghErr(r); return r.json(); };
+                const root = await list('data');
+                const dirs = (root || []).filter(f => f.type === 'dir').map(f => f.name);
+                const fromM = $('keuDari').value.slice(0, 7);
+                for (const c of dirs) {
+                    const files = await list(`data/${c}/transaksi`);
+                    if (!Array.isArray(files)) continue;
+                    found.push(c);
+                    for (const f of files) {
+                        if (!/^\d{4}-\d{2}\.json$/.test(f.name) || f.name.slice(0, 7) < fromM) continue;
+                        const d = await ghFileGet(f.path);
+                        if (d && Array.isArray(d.data)) d.data.forEach(t => rows.push({ cab: c, ts: tsOf(t), total: Number(t.total) || 0 }));
+                    }
+                }
+            } catch (e) { warn += ' · GitHub gagal dibaca: ' + e.message; }
+        } else {
+            warn = ' · GitHub belum diisi, menampilkan data perangkat ini saja';
         }
-        K.rows = rows; K.cabs = found; K.loadedFrom = fromM; if (window.simpanDaftarCabang) window.simpanDaftarCabang(found);
+        // gabungkan transaksi lokal (cabang aktif) supaya transaksi baru langsung tampil
+        const cabIni = window.CABANG || CAB;
+        const sudah = new Set(rows.map(r => r.cab + '|' + r.ts + '|' + r.total));
+        riwayat.forEach(t => {
+            const r = { cab: cabIni, ts: tsOf(t), total: Number(t.total) || 0 }, k = r.cab + '|' + r.ts + '|' + r.total;
+            if (!sudah.has(k)) { sudah.add(k); rows.push(r); }
+        });
+        if (!found.includes(cabIni)) found.push(cabIni);
+        found.sort();
+        K.rows = rows; K.cabs = found; K.loadedFrom = $('keuDari').value.slice(0, 7); K.warn = warn;
+        if (window.simpanDaftarCabang) window.simpanDaftarCabang(found);
         const sel = $('keuCabang'), cur = sel.value;
         sel.innerHTML = '<option value="">Semua cabang</option>' + found.map(c => `<option value="${c}">${c}</option>`).join('');
         sel.value = found.includes(cur) ? cur : '';
@@ -2690,7 +2722,7 @@
         });
         const keys = Object.keys(agg).sort();
         const sum = o => cabs.reduce((a, c) => a + (o[c] || 0), 0);
-        $('keuStatus').textContent = `${count} transaksi · ${cabs.length} cabang · dimuat ${new Date().toLocaleTimeString('id-ID')}`;
+        $('keuStatus').textContent = `${count} transaksi · ${cabs.length} cabang · dimuat ${new Date().toLocaleTimeString('id-ID')}${K.warn || ''}`;
 
         const best = Object.entries(perCab).sort((a, b) => b[1] - a[1])[0];
         $('keuRingkasan').innerHTML = [['Total pendapatan', idr(total)], ['Jumlah transaksi', count], ['Rata-rata / transaksi', idr(count ? total / count : 0)], ['Cabang terbaik', best ? `${best[0]} (${idr(best[1])})` : '-']]
