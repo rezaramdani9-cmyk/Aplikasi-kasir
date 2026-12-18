@@ -1,7 +1,7 @@
 {
  "app": "aplikasi-kasir",
  "version": 2,
- "updatedAt": "2026-12-18T06:18:50.675Z",
+ "updatedAt": "2026-12-18T06:20:56.407Z",
  "katalogProduk": [
   {
    "nama": "Roti Tawar",
@@ -51,6 +51,36 @@
    "total": 3300,
    "bayar": 5000,
    "kembalian": 1700,
+   "metode": "Tunai"
+  },
+  {
+   "tanggal": "18/12/2026, 13.20.39",
+   "ts": 1797574839572,
+   "cabang": "utama",
+   "item": [
+    {
+     "nama": "Indomie Goreng",
+     "harga": 3000,
+     "jumlah": 1,
+     "diskonPersenItem": 0
+    },
+    {
+     "nama": "Teh Botol",
+     "harga": 5000,
+     "jumlah": 1,
+     "diskonPersenItem": 0
+    },
+    {
+     "nama": "Susu Kotak",
+     "harga": 10000,
+     "jumlah": 1,
+     "diskonPersenItem": 0
+    }
+   ],
+   "pajakPersenTransaksi": 10,
+   "total": 19800,
+   "bayar": 50000,
+   "kembalian": 30200,
    "metode": "Tunai"
   }
  ],
