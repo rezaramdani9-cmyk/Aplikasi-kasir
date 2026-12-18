@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Aplikasi Kasir</title>
-    <!-- Ikon tab browser. Ganti dengan logo sendiri: upload logo.png ke repo, lalu ubah jadi <link rel="icon" type="image/png" href="logo.png"> -->
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8D%BD%EF%B8%8F%3C/text%3E%3C/svg%3E">
+    <!-- Ikon tab browser = logo aplikasi (bisa diganti administrator lewat ikon gambar di samping judul) -->
+    <link id="favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%2322c55e%27%2F%3E%3Crect%20x%3D%2720%27%20y%3D%2710%27%20width%3D%2724%27%20height%3D%2713%27%20rx%3D%273%27%20fill%3D%27%23fff%27%2F%3E%3Cpath%20d%3D%27M8%2030h48v20a4%204%200%200%201-4%204H12a4%204%200%200%201-4-4z%27%20fill%3D%27%23fff%27%2F%3E%3Cg%20fill%3D%27%2322c55e%27%3E%3Crect%20x%3D%2715%27%20y%3D%2736%27%20width%3D%278%27%20height%3D%275%27%20rx%3D%271%27%2F%3E%3Crect%20x%3D%2728%27%20y%3D%2736%27%20width%3D%278%27%20height%3D%275%27%20rx%3D%271%27%2F%3E%3Crect%20x%3D%2741%27%20y%3D%2736%27%20width%3D%278%27%20height%3D%275%27%20rx%3D%271%27%2F%3E%3Crect%20x%3D%2715%27%20y%3D%2744%27%20width%3D%278%27%20height%3D%275%27%20rx%3D%271%27%2F%3E%3Crect%20x%3D%2728%27%20y%3D%2744%27%20width%3D%278%27%20height%3D%275%27%20rx%3D%271%27%2F%3E%3Crect%20x%3D%2741%27%20y%3D%2744%27%20width%3D%278%27%20height%3D%275%27%20rx%3D%271%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <!-- Pustaka untuk Ekspor PDF -->
@@ -151,7 +151,7 @@
     <div class="container mx-auto px-4 max-w-6xl">
         <header class="text-center mb-8">
             <h1 class="text-4xl font-bold text-gray-800">
-                <i class="fas fa-cash-register text-green-500 mr-2"></i><span id="judulAppText">Aplikasi Kasir</span><button id="editJudulBtn" type="button" style="display:none" class="text-base align-middle ml-3 text-gray-400 hover:text-gray-700" title="Ubah nama aplikasi"><i class="fas fa-pen"></i></button>
+                <img id="logoApp" src="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%2322c55e%27%2F%3E%3Crect%20x%3D%2720%27%20y%3D%2710%27%20width%3D%2724%27%20height%3D%2713%27%20rx%3D%273%27%20fill%3D%27%23fff%27%2F%3E%3Cpath%20d%3D%27M8%2030h48v20a4%204%200%200%201-4%204H12a4%204%200%200%201-4-4z%27%20fill%3D%27%23fff%27%2F%3E%3Cg%20fill%3D%27%2322c55e%27%3E%3Crect%20x%3D%2715%27%20y%3D%2736%27%20width%3D%278%27%20height%3D%275%27%20rx%3D%271%27%2F%3E%3Crect%20x%3D%2728%27%20y%3D%2736%27%20width%3D%278%27%20height%3D%275%27%20rx%3D%271%27%2F%3E%3Crect%20x%3D%2741%27%20y%3D%2736%27%20width%3D%278%27%20height%3D%275%27%20rx%3D%271%27%2F%3E%3Crect%20x%3D%2715%27%20y%3D%2744%27%20width%3D%278%27%20height%3D%275%27%20rx%3D%271%27%2F%3E%3Crect%20x%3D%2728%27%20y%3D%2744%27%20width%3D%278%27%20height%3D%275%27%20rx%3D%271%27%2F%3E%3Crect%20x%3D%2741%27%20y%3D%2744%27%20width%3D%278%27%20height%3D%275%27%20rx%3D%271%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" alt="Logo" class="inline-block align-middle mr-2 rounded-lg" style="height:1.1em;width:auto;max-width:3em"><span id="judulAppText">Aplikasi Kasir</span><button id="editJudulBtn" type="button" style="display:none" class="text-base align-middle ml-3 text-gray-400 hover:text-gray-700" title="Ubah nama aplikasi"><i class="fas fa-pen"></i></button><button id="editLogoBtn" type="button" style="display:none" class="text-base align-middle ml-2 text-gray-400 hover:text-gray-700" title="Upload / ganti logo"><i class="fas fa-image"></i></button><button id="hapusLogoBtn" type="button" style="display:none" class="text-base align-middle ml-2 text-gray-400 hover:text-red-600" title="Hapus logo"><i class="fas fa-trash"></i></button><input type="file" id="logoFile" accept="image/*" class="hidden">
             </h1>
             <p class="text-gray-600 mt-2">Cabang: <b id="cabangBadge"></b> <button id="gantiCabangBtn" type="button" class="admin-only text-xs ml-2 bg-gray-200 hover:bg-gray-300 text-gray-700 py-1 px-2 rounded"><i class="fas fa-right-left mr-1"></i>Ganti / Kelola Cabang</button></p>
             <div class="mt-4">
@@ -2907,12 +2907,50 @@ function formatTopping(list) {
 /* ===== Role admin + Dapur (tanpa login) ===== */
 function applyRoleUI() {
     const full = isAdminLoggedIn && adminRole === 'administrator';
-    ['showBackupRestoreBtn', 'showIntegrasiBtn', 'editJudulBtn'].forEach(id => { document.getElementById(id).style.display = full ? '' : 'none'; });
+    ['showBackupRestoreBtn', 'showIntegrasiBtn', 'editJudulBtn', 'editLogoBtn'].forEach(id => { document.getElementById(id).style.display = full ? '' : 'none'; });
     document.getElementById('showKeuanganBtn').style.display = isAdminLoggedIn ? '' : 'none';
+    if (window.refreshLogoUI) refreshLogoUI();
 }
 applyRoleUI();
 if (window.pulihkanSesiAdmin && pulihkanSesiAdmin()) applyRoleUI();
 adminLoginBtn.addEventListener('click', applyRoleUI);
+
+/* Logo aplikasi (header + ikon tab) bisa di-upload / diganti / dihapus akun administrator (tersimpan di browser ini) */
+(function () {
+    const KEY = 'logoApp', img = document.getElementById('logoApp'), fav = document.getElementById('favicon');
+    const hapusBtn = document.getElementById('hapusLogoBtn'), fileIn = document.getElementById('logoFile');
+    const DEF = img.getAttribute('src');
+    const simpanan = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+    const pasang = src => { img.src = src; fav.type = src === DEF ? 'image/svg+xml' : 'image/png'; fav.href = src; };
+    window.refreshLogoUI = () => { hapusBtn.style.display = (simpanan() && isAdminLoggedIn && adminRole === 'administrator') ? '' : 'none'; };
+    pasang(simpanan() || DEF);
+    document.getElementById('editLogoBtn').addEventListener('click', () => fileIn.click());
+    fileIn.addEventListener('change', () => {
+        const f = fileIn.files[0]; fileIn.value = ''; if (!f) return;
+        if (!/^image\//.test(f.type)) { alert('File harus berupa gambar (PNG / JPG / SVG).'); return; }
+        const rd = new FileReader();
+        rd.onload = () => {
+            const im = new Image();
+            im.onload = () => {
+                const iw = im.naturalWidth || 128, ih = im.naturalHeight || 128, r = Math.min(1, 128 / Math.max(iw, ih));
+                const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(iw * r)); c.height = Math.max(1, Math.round(ih * r));
+                c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+                const url = c.toDataURL('image/png');
+                try { localStorage.setItem(KEY, url); } catch (e) { alert('Gagal menyimpan logo (penyimpanan browser penuh).'); return; }
+                pasang(url); refreshLogoUI(); showNotification('Logo berhasil diganti!', 'success');
+            };
+            im.onerror = () => alert('Gambar tidak bisa dibaca. Coba file lain.');
+            im.src = rd.result;
+        };
+        rd.readAsDataURL(f);
+    });
+    hapusBtn.addEventListener('click', () => {
+        if (!confirm('Hapus logo dan kembali ke logo bawaan?')) return;
+        try { localStorage.removeItem(KEY); } catch (e) { }
+        pasang(DEF); refreshLogoUI(); showNotification('Logo dihapus', 'info');
+    });
+    refreshLogoUI();
+})();
 
 /* Nama aplikasi bisa diganti akun administrator (tersimpan di browser ini) */
 (function () {
