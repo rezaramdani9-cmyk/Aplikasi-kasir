@@ -799,7 +799,9 @@
         });
 
         function updateAdminUI() {
-            const adminElements = document.querySelectorAll('.admin-only');
+            // Tandai sekali semua elemen admin (class admin-only hilang saat login, jadi tanpa penanda elemen ini tak ketemu lagi saat logout)
+            document.querySelectorAll('.admin-only').forEach(el => el.setAttribute('data-adm', '1'));
+            const adminElements = document.querySelectorAll('[data-adm]');
             const diskonItemInputs = document.querySelectorAll('.diskon-item-input');
 
             if (isAdminLoggedIn) {
@@ -2962,7 +2964,14 @@ adminLoginBtn.addEventListener('click', applyRoleUI);
         if (n && n.trim()) { localStorage.setItem(KEY, n.trim().slice(0, 40)); pasang(n.trim().slice(0, 40)); }
     });
 })();
-adminLogoutBtn.addEventListener('click', () => { adminRole = null; adminUser = null; applyRoleUI(); });
+adminLogoutBtn.addEventListener('click', () => {
+    adminRole = null; adminUser = null; applyRoleUI();
+    // kalau sedang membuka halaman khusus admin (Integrasi / Keuangan), kembali ke kasir
+    const ik = document.getElementById('integrasiSection'), ke = document.getElementById('keuanganSection');
+    if ((ik && !ik.classList.contains('hidden')) || (ke && !ke.classList.contains('hidden'))) {
+        ik.classList.add('hidden'); ke.classList.add('hidden'); showKasirBtn.click();
+    }
+});
 
 (function () {
     'use strict';
