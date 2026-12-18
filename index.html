@@ -547,10 +547,13 @@
                 <!-- ===== Google Drive ===== -->
                 <div class="border rounded-lg p-4">
                     <h3 class="font-semibold text-gray-800 mb-1"><i class="fab fa-google-drive text-green-600 mr-2"></i>Penyimpanan Google Drive</h3>
-                    <p class="text-xs text-gray-500 mb-3">Butuh OAuth Client ID (Google Cloud Console &rarr; APIs &amp; Services &rarr; Credentials &rarr; OAuth client ID, tipe Web). Aktifkan Google Drive API dan isi Authorized JavaScript origins dengan alamat web aplikasi ini. Scope yang dipakai hanya <code>drive.file</code> (hanya file yang dibuat aplikasi ini).</p>
+                    <p class="text-xs text-gray-500 mb-3">Pakai Google Apps Script (gratis, tanpa Google Cloud / OAuth). Tempel kode <code>Code.gs</code> ke script.google.com, ganti <code>KUNCI</code>, lalu <b>Deploy &rarr; Web app</b> (Execute as: Me, Who has access: Anyone). Salin URL Web App dan kunci ke kolom di bawah. Data disimpan di folder <code>Kasir Data</code> di Drive akun pemilik script, satu file per cabang.</p>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-2 mb-3 text-sm">
-                        <label>OAuth Client ID
-                            <input type="text" data-cfg="gClientId" class="w-full p-2 border rounded font-mono text-xs" placeholder="xxxx.apps.googleusercontent.com">
+                        <label>URL Web App Apps Script
+                            <input type="text" data-cfg="gsUrl" class="w-full p-2 border rounded font-mono text-xs" placeholder="https://script.google.com/macros/s/.../exec">
+                        </label>
+                        <label>Kunci (sama dengan KUNCI di script)
+                            <input type="password" data-cfg="gsKunci" class="w-full p-2 border rounded font-mono text-xs" placeholder="teks acak 24+ huruf/angka" autocomplete="off">
                         </label>
                         <label>Nama file di Drive
                             <input type="text" data-cfg="driveFile" class="w-full p-2 border rounded text-sm">
@@ -558,10 +561,10 @@
                     </div>
                     <label class="flex items-center text-sm mb-3"><input type="checkbox" data-cfg="autoDrive" class="mr-2">Simpan otomatis ke Drive setelah transaksi / perubahan data</label>
                     <div class="flex flex-wrap gap-2 mb-1">
-                        <button id="driveLoginBtn" class="bg-green-600 text-white py-2 px-4 rounded hover:bg-green-700 text-sm"><i class="fab fa-google mr-1"></i>Login Google</button>
+                        <button id="driveLoginBtn" class="bg-green-600 text-white py-2 px-4 rounded hover:bg-green-700 text-sm"><i class="fas fa-plug mr-1"></i>Tes Koneksi</button>
                         <button id="driveUploadBtn" class="bg-blue-500 text-white py-2 px-4 rounded hover:bg-blue-600 text-sm"><i class="fas fa-cloud-upload-alt mr-1"></i>Simpan ke Drive</button>
                         <button id="driveDownloadBtn" class="bg-purple-500 text-white py-2 px-4 rounded hover:bg-purple-600 text-sm"><i class="fas fa-cloud-download-alt mr-1"></i>Ambil dari Drive</button>
-                        <span class="self-center text-sm">Status: <span id="driveStatus" class="font-semibold text-red-600">Belum login</span></span>
+                        <span class="self-center text-sm">Status: <span id="driveStatus" class="font-semibold text-red-600">Belum dites</span></span>
                     </div>
                     <p id="driveLast" class="text-xs text-gray-500"></p>
                 </div>
@@ -1887,7 +1890,7 @@
         template: 'PAY|{AMOUNT}|{INVOICE}',
         okRegex: 'APPROVED|SUCCESS|APPR', failRegex: 'DECLINED|FAILED|CANCEL|ERROR|TIMEOUT',
         timeout: '90',
-        gClientId: '', driveFile: 'kasir-data.json', autoDrive: false,
+        gsUrl: '', gsKunci: '', driveFile: 'kasir-data.json', autoDrive: false,
         ghOwner: '', ghRepo: '', ghBranch: 'main', ghPath: 'data/kasir-data.json',
         ghToken: '', ghRemember: false, ghPullOnLoad: false, autoGh: false,
         cloudMode: false, backupAuto: true, backupTime: '18:00', backupDrive: true, backupGh: true, backupDownload: true
@@ -1905,14 +1908,27 @@
         } catch (e) { console.warn('Gagal simpan konfigurasi', e); }
     }
 
+    // Rapikan Owner/Repo: buang spasi, link github.com, ".git", atau awalan "owner repo" (penyebab "Not Found")
+    function rapikan(key, v) {
+        v = String(v == null ? '' : v).trim();
+        if (key === 'ghOwner' || key === 'ghRepo') {
+            v = v.replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '');
+            const parts = v.split(/[\s\/]+/).filter(Boolean);
+            v = key === 'ghRepo' ? (parts[parts.length - 1] || '') : (parts[0] || '');
+        }
+        return v;
+    }
     document.querySelectorAll('[data-cfg]').forEach(el => {
         const key = el.dataset.cfg;
+        if (key === 'ghOwner' || key === 'ghRepo') cfg[key] = rapikan(key, cfg[key]);
         if (el.type === 'checkbox') el.checked = !!cfg[key]; else el.value = cfg[key] ?? '';
         el.addEventListener('change', () => {
-            cfg[key] = el.type === 'checkbox' ? el.checked : el.value.trim();
+            cfg[key] = el.type === 'checkbox' ? el.checked : rapikan(key, el.value);
+            if (el.type !== 'checkbox') el.value = cfg[key];
             saveCfg();
         });
     });
+    saveCfg();
 
     const $ = id => document.getElementById(id);
     const notify = (m, t) => (typeof showNotification === 'function' ? showNotification(m, t || 'success') : console.log(m));
@@ -2222,7 +2238,7 @@
     window.triggerAutoSync = function () {
         clearTimeout(autoTimer);
         autoTimer = setTimeout(async () => {
-            if (cfg.autoDrive && cfg.gClientId) {
+            if (cfg.autoDrive && cfg.gsUrl) {
                 try { await driveUpload(true); } catch (e) { console.warn('Auto Drive gagal', e); setStatus($('driveStatus'), 'Auto-simpan gagal: ' + e.message, 'err'); }
             }
             if (cfg.autoGh && cfg.ghToken) {
@@ -2232,104 +2248,33 @@
     };
 
     // =====================================================================
-    // 2) GOOGLE DRIVE
-    // =====================================================================
-    const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
-    let gToken = null, gTokenExp = 0, tokenClient = null;
-
-    function loadGis() {
-        return new Promise((resolve, reject) => {
-            if (window.google && google.accounts && google.accounts.oauth2) return resolve();
-            const s = document.createElement('script');
-            s.src = 'https://accounts.google.com/gsi/client';
-            s.async = true;
-            s.onload = () => resolve();
-            s.onerror = () => reject(new Error('Gagal memuat Google Identity Services'));
-            document.head.appendChild(s);
+    // 2) GOOGLE DRIVE lewat Google Apps Script (gratis, tanpa OAuth / Cloud Console)
+    const driveNama = n => CAB + '-' + (n || cfg.driveFile || 'kasir-data.json');
+    async function gs(aksi, extra) {
+        if (!cfg.gsUrl) throw new Error('Isi URL Web App Apps Script dulu');
+        if (!cfg.gsKunci) throw new Error('Isi kunci Apps Script dulu');
+        const res = await fetch(cfg.gsUrl, {
+            method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // text/plain = tanpa preflight CORS
+            body: JSON.stringify(Object.assign({ aksi: aksi, kunci: cfg.gsKunci }, extra || {}))
         });
+        let j; try { j = await res.json(); } catch (e) { throw new Error('Balasan Apps Script tidak valid. Cek URL & deploy (akses: Anyone).'); }
+        if (!j.ok) throw new Error(j.error || 'Apps Script menolak');
+        return j;
     }
-
-    async function getDriveToken(interactive) {
-        if (gToken && Date.now() < gTokenExp - 60000) return gToken;
-        if (!cfg.gClientId) throw new Error('Isi OAuth Client ID dulu');
-        await loadGis();
-        return new Promise((resolve, reject) => {
-            tokenClient = google.accounts.oauth2.initTokenClient({
-                client_id: cfg.gClientId,
-                scope: DRIVE_SCOPE,
-                callback: (resp) => {
-                    if (resp.error) return reject(new Error(resp.error_description || resp.error));
-                    gToken = resp.access_token;
-                    gTokenExp = Date.now() + (parseInt(resp.expires_in, 10) || 3600) * 1000;
-                    setStatus($('driveStatus'), 'Tersambung', 'ok');
-                    resolve(gToken);
-                },
-                error_callback: (err) => reject(new Error(err.message || err.type || 'Login Google dibatalkan'))
-            });
-            tokenClient.requestAccessToken({ prompt: interactive ? 'consent' : '' });
-        });
-    }
-
-    async function driveFetch(url, opts, interactive) {
-        const token = await getDriveToken(interactive);
-        const res = await fetch(url, Object.assign({}, opts, { headers: Object.assign({ Authorization: 'Bearer ' + token }, (opts && opts.headers) || {}) }));
-        if (!res.ok) {
-            let msg = res.status + ' ' + res.statusText;
-            try { const j = await res.json(); if (j.error && j.error.message) msg = j.error.message; } catch (e) { }
-            const err = new Error(msg); err.status = res.status; throw err;
-        }
-        return res;
-    }
-
-    async function findDriveFile(nameOverride) {
-        const cached = localStorage.getItem('driveFileId');
-        const name = (CAB + '-' + (nameOverride || cfg.driveFile || 'kasir-data.json')).replace(/'/g, "\\'");
-        const q = encodeURIComponent(`name='${name}' and trashed=false`);
-        const res = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)&orderBy=modifiedTime desc&pageSize=1`);
-        const j = await res.json();
-        if (j.files && j.files.length) { localStorage.setItem('driveFileId', j.files[0].id); return j.files[0]; }
-        if (cached) localStorage.removeItem('driveFileId');
-        return null;
-    }
-
-    async function driveDownloadJson(fileId) {
-        const res = await driveFetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`);
-        return res.json();
-    }
-
+    async function driveDownloadJson(nameOverride) { return (await gs('ambil', { nama: driveNama(nameOverride) })).data; }
     async function driveUpload(silent, nameOverride) {
         setStatus($('driveStatus'), 'Menyimpan...', 'warn');
-        const file = await findDriveFile(nameOverride);
         let remote = null;
-        if (file) { try { remote = await driveDownloadJson(file.id); } catch (e) { } }
+        try { remote = await driveDownloadJson(nameOverride); } catch (e) { }
         const merged = remote && Array.isArray(remote.riwayatPenjualan) ? mergeRiwayat(remote.riwayatPenjualan) : riwayat;
-        const body = JSON.stringify(makeSnapshot(merged));
-
-        if (file) {
-            await driveFetch(`https://www.googleapis.com/upload/drive/v3/files/${file.id}?uploadType=media`, {
-                method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body
-            });
-        } else {
-            const boundary = 'kasir' + Date.now();
-            const meta = { name: CAB + '-' + (nameOverride || cfg.driveFile || 'kasir-data.json'), mimeType: 'application/json' };
-            const multipart =
-                `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n` +
-                `--${boundary}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${boundary}--`;
-            const res = await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
-                method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + boundary }, body: multipart
-            });
-            const j = await res.json();
-            localStorage.setItem('driveFileId', j.id);
-        }
-        const now = new Date().toLocaleString();
+        await gs('simpan', { nama: driveNama(nameOverride), data: makeSnapshot(merged) });
         setStatus($('driveStatus'), 'Tersimpan', 'ok');
-        $('driveLast').textContent = 'Terakhir disimpan ke Drive: ' + now;
+        $('driveLast').textContent = 'Terakhir disimpan ke Drive: ' + new Date().toLocaleString();
         if (!silent) notify('Data tersimpan di Google Drive');
     }
-
     $('driveLoginBtn').addEventListener('click', async () => {
-        try { await getDriveToken(true); notify('Login Google berhasil'); }
-        catch (e) { setStatus($('driveStatus'), e.message, 'err'); notify(e.message, 'error'); }
+        try { await gs('ping'); setStatus($('driveStatus'), 'Tersambung', 'ok'); notify('Apps Script tersambung'); }
+        catch (e) { setStatus($('driveStatus'), e.message, 'err'); notify('Drive: ' + e.message, 'error'); }
     });
     $('driveUploadBtn').addEventListener('click', async () => {
         try { await driveUpload(false); }
@@ -2338,10 +2283,10 @@
     $('driveDownloadBtn').addEventListener('click', async () => {
         try {
             setStatus($('driveStatus'), 'Mengambil...', 'warn');
-            const file = await findDriveFile();
-            if (!file) { setStatus($('driveStatus'), 'File belum ada di Drive', 'warn'); notify('File belum ada di Drive', 'error'); return; }
+            const data = await driveDownloadJson();
+            if (!data) { setStatus($('driveStatus'), 'File belum ada di Drive', 'warn'); notify('File belum ada di Drive', 'error'); return; }
             if (!confirm('Ambil data dari Google Drive? Produk & rekening lokal akan diganti, riwayat penjualan digabung.')) { setStatus($('driveStatus'), 'Tersambung', 'ok'); return; }
-            applyRemote(await driveDownloadJson(file.id));
+            applyRemote(data);
             setStatus($('driveStatus'), 'Data diambil', 'ok');
             $('driveLast').textContent = 'Terakhir diambil dari Drive: ' + new Date().toLocaleString();
             notify('Data dari Drive berhasil dimuat');
@@ -2472,7 +2417,7 @@
                 try { downloadBackup(day); localStorage.setItem('lastBackupDownload', day); ok.push('file lokal'); } catch (e) { fail.push('file lokal: ' + e.message); }
             }
             if (cfg.backupDrive) {
-                if (!cfg.gClientId) fail.push('Drive: Client ID belum diisi');
+                if (!cfg.gsUrl) fail.push('Drive: URL Apps Script belum diisi');
                 else try { await withTimeout(driveUpload(true, `kasir-backup-${day}.json`), 60000, 'Drive'); ok.push('Drive'); } catch (e) { fail.push('Drive: ' + e.message); }
             }
             if (cfg.backupGh) {
@@ -2562,7 +2507,7 @@
         await ghUpsert(`data/${CAB}/rekening.json`, daftarRekeningBank);
         for (const k of Object.keys(groups)) await ghUpsert(`data/${CAB}/transaksi/${k}.json`, groups[k], true);
         let drive = '';
-        if (cfg.gClientId) { try { await withTimeout(driveUpload(true), 60000, 'Drive'); drive = ' + Drive'; } catch (e) { drive = ' (Drive gagal: ' + e.message + ')'; } }
+        if (cfg.gsUrl) { try { await withTimeout(driveUpload(true), 60000, 'Drive'); drive = ' + Drive'; } catch (e) { drive = ' (Drive gagal: ' + e.message + ')'; } }
         setStatus($('cloudStatus'), 'Tersimpan di GitHub' + drive, drive.includes('gagal') ? 'warn' : 'ok');
     }
 
