@@ -2583,6 +2583,11 @@
             clearInterval(sessTimer);
             sessTimer = setInterval(checkSession, 15000);
         } catch (e) {
+            // Administrator tidak boleh terkunci di luar: tetap masuk supaya bisa memperbaiki token di menu Integrasi
+            if (adminRole === 'administrator') {
+                notify('Login 1 perangkat belum aktif (' + e.message + '). Perbaiki token GitHub di menu Integrasi.', 'error');
+                return;
+            }
             adminLogoutBtn.click();
             alert('Login admin dibatalkan: gagal memverifikasi sesi (' + e.message + '). Cek internet dan pengaturan GitHub.');
         }
