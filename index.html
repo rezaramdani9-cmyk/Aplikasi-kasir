@@ -2447,6 +2447,57 @@
     if (cfg.cloudMode) cloudLoad(true).catch(e => setStatus($('cloudStatus'), 'Gagal: ' + e.message, 'err'));
 
 
+    // =====================================================================
+    // 6) ADMIN HANYA 1 PERANGKAT: login baru menendang sesi lama
+    // =====================================================================
+    let mySid = null, sessTimer = null;
+    const SESS_PATH = 'data/session.json';
+
+    async function sessionRead() {
+        const url = ghFileUrl(SESS_PATH) + '?ref=' + encodeURIComponent(cfg.ghBranch || 'main') + '&t=' + Date.now();
+        const res = await fetch(url, { headers: ghHeaders(), cache: 'no-store' });
+        if (res.status === 404) return null;
+        if (!res.ok) throw await ghErr(res);
+        return JSON.parse(fromB64utf8((await res.json()).content));
+    }
+
+    function stopSessionWatch() { clearInterval(sessTimer); sessTimer = null; mySid = null; }
+
+    async function checkSession() {
+        if (!mySid) return;
+        try {
+            const s = await sessionRead();
+            if (s && s.sid !== mySid) {
+                stopSessionWatch();
+                adminLogoutBtn.click();
+                alert('Akun admin sedang dipakai di perangkat lain. Anda otomatis logout.');
+            }
+        } catch (e) { console.warn('Cek sesi gagal', e); }   // gangguan jaringan: coba lagi di siklus berikutnya
+    }
+
+    async function claimSession() {
+        if (!(cfg.ghOwner && cfg.ghRepo && cfg.ghToken)) {
+            notify('Login 1 perangkat belum aktif: isi pengaturan GitHub (owner, repo, token) di menu Integrasi.', 'info');
+            return;
+        }
+        try {
+            const sid = Math.random().toString(36).slice(2) + Date.now().toString(36);
+            await ghUpsert(SESS_PATH, { sid: sid, loginAt: new Date().toISOString(), device: navigator.userAgent.slice(0, 90) });
+            mySid = sid;
+            clearInterval(sessTimer);
+            sessTimer = setInterval(checkSession, 15000);
+        } catch (e) {
+            adminLogoutBtn.click();
+            alert('Login admin dibatalkan: gagal memverifikasi sesi (' + e.message + '). Cek internet dan pengaturan GitHub.');
+        }
+    }
+
+    // Listener ini jalan setelah handler login bawaan (yang sinkron); kalau login sukses, klaim sesi.
+    adminLoginBtn.addEventListener('click', () => { if (isAdminLoggedIn) claimSession(); });
+    adminLogoutBtn.addEventListener('click', stopSessionWatch);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkSession(); });
+
+
     updateSerialUI();
 })();
 
