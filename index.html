@@ -424,13 +424,12 @@
         <div id="keuanganSection" class="hidden bg-white p-6 rounded-lg shadow-lg mt-8">
             <h2 class="text-2xl font-bold text-gray-800 mb-1"><i class="fas fa-chart-line text-emerald-600 mr-2"></i>Keuangan Semua Cabang</h2>
             <p class="text-xs text-gray-500 mb-4">Data dibaca dari GitHub (folder tiap cabang). Pastikan mode cloud aktif di kasir tiap cabang.</p>
-            <div class="grid grid-cols-2 md:grid-cols-6 gap-2 mb-3 text-sm">
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-2 mb-3 text-sm">
                 <label>Cabang<select id="keuCabang" class="w-full p-2 border rounded"><option value="">Semua cabang</option></select></label>
                 <label>Periode<select id="keuMode" class="w-full p-2 border rounded"><option value="harian">Harian</option><option value="mingguan">Mingguan</option><option value="bulanan">Bulanan</option></select></label>
                 <label>Dari<input type="date" id="keuDari" class="w-full p-2 border rounded"></label>
                 <label>Sampai<input type="date" id="keuSampai" class="w-full p-2 border rounded"></label>
-                <label>Grafik<select id="keuGrafik" class="w-full p-2 border rounded"><option value="bar">Batang</option><option value="line">Garis</option></select></label>
-                <div class="flex items-end"><button id="keuTampilBtn" class="w-full bg-emerald-600 text-white py-2 rounded hover:bg-emerald-700">Tampilkan</button></div>
+                <div class="flex items-end"><button id="keuTampilBtn" class="w-full bg-emerald-600 text-white py-2 rounded hover:bg-emerald-700"><i class="fas fa-rotate mr-1"></i>Muat Ulang</button></div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><p id="keuStatus" class="text-sm text-gray-600"></p><button id="keuExcelBtn" type="button" class="bg-green-500 text-white text-sm py-1 px-3 rounded hover:bg-green-600"><i class="fas fa-file-excel mr-1"></i>Ekspor Excel</button></div>
             <div id="keuRingkasan" class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4"></div>
@@ -2697,7 +2696,7 @@
     }
 
     async function keuLoad() {
-        if (!(cfg.ghOwner && cfg.ghRepo)) throw new Error('Isi owner & repo GitHub di menu Integrasi dulu');
+        if (!(cfg.ghOwner && cfg.ghRepo)) throw new Error(adminRole === 'administrator' ? 'Isi owner & repo GitHub di menu Integrasi dulu' : 'GitHub belum diisi di perangkat ini. Minta akun administrator (reza) mengisinya di menu Integrasi.');
         $('keuStatus').textContent = 'Memuat data semua cabang dari GitHub...';
         const ref = '?ref=' + encodeURIComponent(cfg.ghBranch || 'main');
         const list = async p => { const r = await fetch(ghFileUrl(p) + ref + '&t=' + Date.now(), { headers: ghHeaders(), cache: 'no-store' }); if (r.status === 404) return null; if (!r.ok) throw await ghErr(r); return r.json(); };
@@ -2747,15 +2746,16 @@
         $('keuRingkasan').innerHTML = [['Total pendapatan', idr(total)], ['Jumlah transaksi', count], ['Rata-rata / transaksi', idr(count ? total / count : 0)], ['Cabang terbaik', best ? `${best[0]} (${idr(best[1])})` : '-']]
             .map(([a, b]) => `<div class="p-3 rounded bg-emerald-50 border"><div class="text-xs text-gray-500">${a}</div><div class="font-bold text-sm md:text-base">${b}</div></div>`).join('');
 
-        // Grafik (Chart.js): satu seri per cabang
-        if (K.chart) K.chart.destroy();
+        // Grafik garis (Chart.js), satu garis per cabang
+        if (K.chart) { K.chart.destroy(); K.chart = null; }
         if (typeof Chart !== 'undefined') {
             const colors = ['#059669', '#2563eb', '#d97706', '#dc2626', '#7c3aed', '#0891b2', '#be185d', '#65a30d'];
-            K.chart = new Chart($('keuChart'), {
-                type: $('keuGrafik').value,
+            const buat = (id, type) => new Chart($(id), {
+                type: type,
                 data: { labels: keys, datasets: cabs.map((c, i) => ({ label: c, data: keys.map(k => agg[k][c] || 0), backgroundColor: colors[i % 8], borderColor: colors[i % 8], tension: 0.25 })) },
                 options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { callback: v => 'Rp ' + Number(v).toLocaleString('id-ID') } } }, plugins: { tooltip: { callbacks: { label: x => x.dataset.label + ': ' + idr(x.parsed.y) } } } }
             });
+            K.chart = buat('keuChart', 'line');
         }
 
         // Tabel dengan urutan yang bisa diklik
@@ -2774,7 +2774,8 @@
         K.sortDir = K.sortKey === h.dataset.sort ? -K.sortDir : 1; K.sortKey = h.dataset.sort; keuRender();
     });
     $('keuMode').addEventListener('change', () => { setRange(); applyFilter(); });
-    ['keuCabang', 'keuGrafik'].forEach(id => $(id).addEventListener('change', () => { if (K.loadedFrom) keuRender(); }));
+    $('keuCabang').addEventListener('change', () => { if (K.loadedFrom) keuRender(); });
+    ['keuDari', 'keuSampai'].forEach(id => $(id).addEventListener('change', () => applyFilter()));   // otomatis tampil, tanpa klik tombol
     $('keuTampilBtn').addEventListener('click', () => applyFilter(true));
     $('keuExcelBtn').addEventListener('click', () => {
         if (typeof XLSX === 'undefined' || !K.exp) { notify('Belum ada data untuk diekspor', 'error'); return; }
