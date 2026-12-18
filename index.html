@@ -151,7 +151,7 @@
     <div class="container mx-auto px-4 max-w-6xl">
         <header class="text-center mb-8">
             <h1 class="text-4xl font-bold text-gray-800">
-                <i class="fas fa-cash-register text-green-500 mr-2"></i>Aplikasi Kasir
+                <i class="fas fa-cash-register text-green-500 mr-2"></i><span id="judulAppText">Aplikasi Kasir</span><button id="editJudulBtn" type="button" style="display:none" class="text-base align-middle ml-3 text-gray-400 hover:text-gray-700" title="Ubah nama aplikasi"><i class="fas fa-pen"></i></button>
             </h1>
             <p class="text-gray-600 mt-2">Cabang: <b id="cabangBadge"></b> <button id="gantiCabangBtn" type="button" class="admin-only text-xs ml-2 bg-gray-200 hover:bg-gray-300 text-gray-700 py-1 px-2 rounded"><i class="fas fa-right-left mr-1"></i>Ganti / Kelola Cabang</button></p>
             <div class="mt-4">
@@ -351,6 +351,7 @@
             </div>
             <!-- END NEW SECTION: Manajemen Rekening Bank -->
 
+            <div id="laporanLama" style="display:none">
             <h2 class="text-xl font-semibold mb-4 mt-8 text-gray-800">
                 <i class="fas fa-chart-line mr-2"></i>Laporan Penjualan
             </h2>
@@ -377,6 +378,7 @@
                         <i class="fas fa-file-excel mr-1"></i>Ekspor Excel
                     </button>
                 </div>
+            </div>
             </div>
         </div>
 
@@ -430,7 +432,7 @@
                 <label>Grafik<select id="keuGrafik" class="w-full p-2 border rounded"><option value="bar">Batang</option><option value="line">Garis</option></select></label>
                 <div class="flex items-end"><button id="keuTampilBtn" class="w-full bg-emerald-600 text-white py-2 rounded hover:bg-emerald-700">Tampilkan</button></div>
             </div>
-            <p id="keuStatus" class="text-sm text-gray-600 mb-3"></p>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3"><p id="keuStatus" class="text-sm text-gray-600"></p><button id="keuExcelBtn" type="button" class="bg-green-500 text-white text-sm py-1 px-3 rounded hover:bg-green-600"><i class="fas fa-file-excel mr-1"></i>Ekspor Excel</button></div>
             <div id="keuRingkasan" class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4"></div>
             <div style="position:relative;height:320px" class="mb-4"><canvas id="keuChart"></canvas></div>
             <div class="overflow-x-auto"><table class="w-full text-sm" id="keuTabel"></table></div>
@@ -2631,7 +2633,7 @@
         try {
             const sid = Math.random().toString(36).slice(2) + Date.now().toString(36);
             await ghUpsert(sessPath(), { sid: sid, loginAt: new Date().toISOString(), device: navigator.userAgent.slice(0, 90) });
-            mySid = sid;
+            mySid = sid; simpanSesi({ sid: sid });
             clearInterval(sessTimer);
             sessTimer = setInterval(checkSession, 15000);
         } catch (e) {
@@ -2641,8 +2643,20 @@
     }
 
     // Listener ini jalan setelah handler login bawaan (yang sinkron); kalau login sukses, klaim sesi.
-    adminLoginBtn.addEventListener('click', () => { if (isAdminLoggedIn) claimSession(); });
-    adminLogoutBtn.addEventListener('click', stopSessionWatch);
+    const SES_KEY = 'adminSesi';
+    const simpanSesi = extra => { try { sessionStorage.setItem(SES_KEY, JSON.stringify(Object.assign({ u: adminUser, r: adminRole }, extra || {}))); } catch (e) { } };
+    adminLoginBtn.addEventListener('click', () => { if (isAdminLoggedIn) { simpanSesi(); claimSession(); } });
+    adminLogoutBtn.addEventListener('click', () => { stopSessionWatch(); try { sessionStorage.removeItem(SES_KEY); } catch (e) { } });
+    // Dipanggil saat halaman dibuka/di-refresh: pulihkan login admin di tab ini
+    window.pulihkanSesiAdmin = function () {
+        let o = null; try { o = JSON.parse(sessionStorage.getItem(SES_KEY)); } catch (e) { }
+        const a = o && ADMINS.find(x => x.username === o.u);
+        if (!a) return false;
+        isAdminLoggedIn = true; adminUser = a.username; adminRole = a.role || 'admin';
+        updateAdminUI(); updateKatalogAdmin(); updateDaftarRekening();
+        if (o.sid) { mySid = o.sid; clearInterval(sessTimer); sessTimer = setInterval(checkSession, 15000); checkSession(); }
+        return true;
+    };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkSession(); });
 
 
@@ -2657,11 +2671,11 @@
     const tsOf = t => t.ts || Date.parse(t.tanggal) || (t._m ? Date.parse(t._m + '-01') : 0);
 
     $('showKeuanganBtn').addEventListener('click', () => {
-        if (!isAdminLoggedIn || adminRole !== 'administrator') { notify('Fitur ini hanya untuk akun administrator!', 'error'); return; }
+        if (!isAdminLoggedIn) { notify('Fitur ini hanya untuk akun administrator!', 'error'); return; }
         [kasirDashboard, adminPanelSection, backupRestoreSection, integrasiSection, $('dapurSection')].forEach(e => e.classList.add('hidden'));
         kSec.classList.remove('hidden');
         if (!$('keuSampai').value) setRange();
-        if (!K.loadedFrom) applyFilter();
+        applyFilter(true);   // selalu muat ulang data terbaru dari GitHub
     });
     ['showKasirBtn', 'showAdminPanelBtn', 'showBackupRestoreBtn', 'showIntegrasiBtn', 'showDapurBtn'].forEach(id =>
         $(id).addEventListener('click', () => kSec.classList.add('hidden')));
@@ -2705,9 +2719,9 @@
         sel.value = found.includes(cur) ? cur : '';
     }
 
-    async function applyFilter() {
+    async function applyFilter(force) {
         try {
-            if (!K.loadedFrom || $('keuDari').value.slice(0, 7) < K.loadedFrom) await keuLoad();
+            if (force || !K.loadedFrom || $('keuDari').value.slice(0, 7) < K.loadedFrom) await keuLoad();
             keuRender();
         } catch (e) { $('keuStatus').textContent = 'Gagal: ' + e.message; notify('Keuangan: ' + e.message, 'error'); }
     }
@@ -2750,6 +2764,7 @@
         $('keuTabel').innerHTML = `<thead class="bg-gray-100"><tr>${th('label', 'Periode', 'text-left')}${cabs.map(c => th(c, c)).join('')}${th('total', 'Total')}${th('n', 'Transaksi')}</tr></thead><tbody>` +
             rows.map(r => `<tr class="border-b"><td class="p-2">${lab(r.label)}</td>${cabs.map(c => `<td class="p-2 text-right">${idr(r[c])}</td>`).join('')}<td class="p-2 text-right font-semibold">${idr(r.total)}</td><td class="p-2 text-right">${r.n}</td></tr>`).join('') +
             `</tbody><tfoot class="font-bold bg-emerald-50"><tr><td class="p-2">Total</td>${cabs.map(c => `<td class="p-2 text-right">${idr(perCab[c] || 0)}</td>`).join('')}<td class="p-2 text-right">${idr(total)}</td><td class="p-2 text-right">${count}</td></tr></tfoot>`;
+        K.exp = [['Periode', ...cabs, 'Total', 'Transaksi']].concat(rows.map(r => [lab(r.label), ...cabs.map(c => r[c]), r.total, r.n]), [['Total', ...cabs.map(c => perCab[c] || 0), total, count]]);
     }
 
     $('keuTabel').addEventListener('click', e => {
@@ -2758,7 +2773,13 @@
     });
     $('keuMode').addEventListener('change', () => { setRange(); applyFilter(); });
     ['keuCabang', 'keuGrafik'].forEach(id => $(id).addEventListener('change', () => { if (K.loadedFrom) keuRender(); }));
-    $('keuTampilBtn').addEventListener('click', applyFilter);
+    $('keuTampilBtn').addEventListener('click', () => applyFilter(true));
+    $('keuExcelBtn').addEventListener('click', () => {
+        if (typeof XLSX === 'undefined' || !K.exp) { notify('Belum ada data untuk diekspor', 'error'); return; }
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(K.exp), 'Keuangan');
+        XLSX.writeFile(wb, 'keuangan-' + dstr(new Date()) + '.xlsx');
+    });
 
 
     updateSerialUI();
@@ -2886,10 +2907,23 @@ function formatTopping(list) {
 /* ===== Role admin + Dapur (tanpa login) ===== */
 function applyRoleUI() {
     const full = isAdminLoggedIn && adminRole === 'administrator';
-    ['showBackupRestoreBtn', 'showIntegrasiBtn', 'showKeuanganBtn'].forEach(id => { document.getElementById(id).style.display = full ? '' : 'none'; });
+    ['showBackupRestoreBtn', 'showIntegrasiBtn', 'editJudulBtn'].forEach(id => { document.getElementById(id).style.display = full ? '' : 'none'; });
+    document.getElementById('showKeuanganBtn').style.display = isAdminLoggedIn ? '' : 'none';
 }
 applyRoleUI();
+if (window.pulihkanSesiAdmin && pulihkanSesiAdmin()) applyRoleUI();
 adminLoginBtn.addEventListener('click', applyRoleUI);
+
+/* Nama aplikasi bisa diganti akun administrator (tersimpan di browser ini) */
+(function () {
+    const KEY = 'namaAplikasi', t = document.getElementById('judulAppText');
+    const pasang = n => { t.textContent = n; document.title = n; };
+    pasang(localStorage.getItem(KEY) || 'Aplikasi Kasir');
+    document.getElementById('editJudulBtn').addEventListener('click', () => {
+        const n = prompt('Nama aplikasi / toko:', t.textContent);
+        if (n && n.trim()) { localStorage.setItem(KEY, n.trim().slice(0, 40)); pasang(n.trim().slice(0, 40)); }
+    });
+})();
 adminLogoutBtn.addEventListener('click', () => { adminRole = null; adminUser = null; applyRoleUI(); });
 
 (function () {
