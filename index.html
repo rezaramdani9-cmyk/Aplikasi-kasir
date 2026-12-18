@@ -1784,7 +1784,7 @@
         ov.innerHTML = `
             <div class="bg-white rounded-lg shadow-xl p-6 w-full" style="max-width:380px">
                 <h2 class="text-xl font-bold text-gray-800 mb-1"><i class="fas fa-store text-green-500 mr-2"></i>Pilih Cabang</h2>
-                <p class="text-sm text-gray-500 mb-4">${wajib ? 'Pilih cabang tempat kasir ini dipakai.' : 'Pindah cabang? Data lokal browser ini akan dikosongkan (data tetap aman di GitHub).'}</p>
+                <p class="text-sm text-gray-500 mb-4">${wajib ? 'Pilih cabang tempat kasir ini dipakai. Setelah dipilih, hanya admin yang bisa menggantinya.' : 'Pindah cabang? Data lokal browser ini akan dikosongkan (data tetap aman di GitHub).'}</p>
                 <select id="pcSelect" class="w-full p-2 border rounded mb-2">
                     ${ada.map(c => `<option value="${c}" ${c === aktif ? 'selected' : ''}>${c}</option>`).join('')}
                     <option value="__baru">+ Cabang baru...</option>
@@ -1803,6 +1803,7 @@
             const nama = sel.value === '__baru' ? bersih(baru.value) : sel.value;
             if (!nama) { alert('Nama cabang belum diisi!'); return; }
             if (nama === aktif) { ov.remove(); return; }
+            if (wajib && !confirm('Pilih cabang "' + nama + '"?\n\nSetelah dipilih, kasir tidak bisa mengubahnya. Kalau salah, minta admin untuk menggantinya.')) return;
             window.simpanDaftarCabang([nama]);
             location.href = location.pathname + '?cabang=' + encodeURIComponent(nama);
         });
