@@ -1,0 +1,95 @@
+[
+ {
+  "tanggal": "18/12/2026, 13.18.31",
+  "ts": 1797574711883,
+  "cabang": "utama",
+  "item": [
+   {
+    "nama": "Indomie Goreng",
+    "harga": 3000,
+    "jumlah": 1,
+    "diskonPersenItem": 0
+   }
+  ],
+  "pajakPersenTransaksi": 10,
+  "total": 3300,
+  "bayar": 5000,
+  "kembalian": 1700,
+  "metode": "Tunai",
+  "_m": "2026-12"
+ },
+ {
+  "tanggal": "18/12/2026, 13.20.39",
+  "ts": 1797574839572,
+  "cabang": "utama",
+  "item": [
+   {
+    "nama": "Indomie Goreng",
+    "harga": 3000,
+    "jumlah": 1,
+    "diskonPersenItem": 0
+   },
+   {
+    "nama": "Teh Botol",
+    "harga": 5000,
+    "jumlah": 1,
+    "diskonPersenItem": 0
+   },
+   {
+    "nama": "Susu Kotak",
+    "harga": 10000,
+    "jumlah": 1,
+    "diskonPersenItem": 0
+   }
+  ],
+  "pajakPersenTransaksi": 10,
+  "total": 19800,
+  "bayar": 50000,
+  "kembalian": 30200,
+  "metode": "Tunai",
+  "_m": "2026-12"
+ },
+ {
+  "tanggal": "18/12/2026, 13.29.06",
+  "ts": 1797575346638,
+  "cabang": "utama",
+  "item": [
+   {
+    "nama": "Roti Tawar",
+    "harga": 15000,
+    "jumlah": 1,
+    "diskonPersenItem": 0
+   },
+   {
+    "nama": "Susu Kotak",
+    "harga": 10000,
+    "jumlah": 1,
+    "diskonPersenItem": 0
+   },
+   {
+    "nama": "Indomie Goreng",
+    "harga": 3000,
+    "jumlah": 1,
+    "diskonPersenItem": 0
+   },
+   {
+    "nama": "Teh Botol",
+    "harga": 5000,
+    "jumlah": 1,
+    "diskonPersenItem": 0
+   },
+   {
+    "nama": "Sabun Mandi",
+    "harga": 25000,
+    "jumlah": 1,
+    "diskonPersenItem": 0
+   }
+  ],
+  "pajakPersenTransaksi": 10,
+  "total": 63800,
+  "bayar": 100000,
+  "kembalian": 36200,
+  "metode": "Tunai",
+  "_m": "2026-12"
+ }
+]
